@@ -117,6 +117,16 @@ match (point) {
 
 In `(x, 0)`, the `0` is a literal match and `x` is a binding.
 
+A tuple pattern made entirely of bindings or `_` (such as `(x, y)`) matches any tuple and is exhaustive — it can serve as a function's only return path:
+
+```aero
+fn sum2(p: (i64, i64)) -> i64 {
+    match (p) {
+        (x, y) => { return x + y; }
+    }
+}
+```
+
 ### With guards
 
 ```aero

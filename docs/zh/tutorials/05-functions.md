@@ -148,7 +148,7 @@ error[lowering]: function `bad` has return type `I64` but a path through its bod
 三条配套规则：
 
 - `if` 如果要用作返回路径，**两个分支都得返回**（或者写尾表达式）。
-- `match` 要覆盖全部枚举变体，或者有一个兜底 arm。
+- `match` 要覆盖全部枚举变体、有一个兜底 arm，或者使用一个覆盖所有位置的元组绑定模式（如 `(x, y)`）。
 - `loop` 没有 `break` 时被视为"不会正常结束"，不需要返回。
 
 ## Aero 1.2.5 新增：闭包

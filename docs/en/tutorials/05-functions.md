@@ -148,7 +148,7 @@ error[lowering]: function `bad` has return type `I64` but a path through its bod
 Three companion rules:
 
 - An `if` used as a return path must return from **both** branches (or use trailing expressions).
-- `match` must cover all enum variants, or include a catch-all arm.
+- `match` must cover all enum variants, include a catch-all arm, or use a tuple binding pattern that covers every position (such as `(x, y)`).
 - A `loop` without `break` is treated as never returning normally, so no return is required.
 
 ## New in Aero 1.2.5: Closures
