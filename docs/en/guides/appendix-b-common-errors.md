@@ -1,85 +1,112 @@
-# 17 Appendix B: Common Errors and Solutions
+# Appendix B: Common Errors and Fixes
 
-This section collects the most common errors beginners run into. Each entry shows: what the error looks like, why it happens, and how to fix it.
+A collection of the errors beginners hit most often: what each one looks like, why it happens, and how to fix it.
+
+Aero's error format is consistent:
+
+```
+error[stage]: message
+   --> file:line:col
+```
+
+The stage names are `parsing` (syntax), `lowering` (name resolution, return paths), `type checking` (types), `borrow checking` (borrows), and `codegen` (code generation).
 
 ## Missing Semicolon
 
 ```
-line 1 col 9 [Syntax] expected `;`, found ...
+error[parsing]: expected `;`, found ...
+   --> file.aero:1:9
 ```
 
-**Cause**: The statement is missing a `;` at the end. **Fix**: Add a semicolon at the end of the previous line. All Aero statements (`let`, assignment, `print`, `return`) require semicolons.
+**Cause**: a statement is missing its trailing `;`. **Fix**: add the semicolon at the end of the previous line. Aero statements (`let`, assignment, `print`, `return`) all need semicolons.
 
 ## Type Mismatch (Implicit Narrowing)
 
 ```
-[Type] type mismatch: variable `y` expected `i32`, got `i64`
+error[type checking]: type mismatch: assignment expected `i32`, got `i64`
 ```
 
-**Cause**: Assigning an `i64` value to an `i32` variable. Aero rejects implicit narrowing. **Fix**: Either use `i64` for both, or use `i64` in the declaration. Integer literals can adapt to any integer type, but variables cannot:
+**Cause**: assigning an `i64` value to an `i32` variable. Aero refuses implicit narrowing. **Fix**: use `i64` on both sides, or declare the variable as `i64`. Integer literals can adapt to any integer type; variables cannot:
 
 ```aero
 let x = 10000000000;      // i64
-// let y: i32 = x;        // Error
-let y: i32 = 5;           // Literal works
+// let y: i32 = x;        // error
+let y: i32 = 5;           // literal is fine
 ```
 
-## Undefined Variable / Undefined Function
+## Undefined Variable / Function
 
 ```
-[Name Resolution] undefined variable `x`
-[Name Resolution] undefined function `foo`
+error[lowering]: undefined variable `x`
+error[lowering]: undefined function `foo`
 ```
 
-**Cause**: The name is misspelled, or the variable is used outside its block (scope issue). **Fix**: Check the spelling; make sure the variable declaration is in the block where it's used (or an outer scope).
+**Cause**: a misspelled name, or a variable used outside its block (a scope problem). **Fix**: check spelling; make sure the variable is declared in the block that uses it (or an outer one).
 
-## Duplicate Variable Declaration
-
-```
-[Name Resolution] variable `x` is already declared in this scope
-```
-
-**Cause**: Using `let` twice for the same variable name in the same scope. **Fix**: Use a different name, or move the declaration to an outer scope. Note that Aero does not allow shadowing.
-
-## Borrow Conflict
+## Duplicate Declaration
 
 ```
-[Borrow Check] cannot mutably borrow: the variable is already borrowed
-[Borrow Check] cannot immutably borrow: the variable is already mutably borrowed
-[Borrow Check] variable cannot be assigned while borrowed
+error[lowering]: variable `x` is already declared in this scope
 ```
 
-**Cause**: Violating the borrow rules from Chapter 9 — mutable borrows are not exclusive, or writing to the source variable while it is borrowed. **Fix**: Let the conflicting borrow end earlier (NLL: borrows automatically end after their last use), or reorder the code.
+**Cause**: two `let`s with the same name in one scope. **Fix**: rename one, or move the declaration outward. Aero has no shadowing.
 
-## if / while Condition is Not Boolean
+## Borrow Conflicts
 
 ```
-[Type] `if condition` requires a boolean type, got `i64`
+error[borrow checking]: cannot mutably borrow: the variable is already borrowed (mutable borrows must be exclusive)
+error[borrow checking]: cannot immutably borrow: the variable is already mutably borrowed
+error[borrow checking]: variable cannot be assigned while borrowed (end the borrow first)
 ```
 
-**Cause**: Writing `if (x)` — Aero does not allow integers as conditions. **Fix**: Write `if (x != 0)`.
+**Cause**: violating the borrow rules from Chapter 9 — a mutable borrow that is not exclusive, or writing the source while borrowed. **Fix**: let the conflicting borrow end earlier (NLL ends a borrow after its last use), or reorder the code.
+
+## Non-boolean if / while Condition
+
+```
+error[type checking]: if condition requires a boolean type, got `i64`
+```
+
+**Cause**: `if (x)` treats an integer as a condition, which Aero forbids. **Fix**: write `if (x != 0)`.
 
 ## Nested Function Definitions
 
 ```
-[Name Resolution] function definitions cannot be nested inside function bodies
+error[lowering]: function definitions cannot be nested inside function bodies
 ```
 
-**Cause**: Writing `fn` inside a function body. **Fix**: Place all functions at the top level.
+**Cause**: an `fn` inside a function body. **Fix**: define all functions at the top level.
 
-## Tuple Index Issues
+## Missing Return on Some Path
 
 ```
-[Type] tuple index must be an integer constant within range
+error[lowering]: function `bad` has return type `I64` but a path through its body reaches the end without returning a value; every branch must return or end with an expression
 ```
 
-**Cause**: Using a variable as a tuple index, or an index beyond the tuple's length. **Fix**: Tuple indices must be hard-coded constants. For dynamic indexing, use arrays.
+**Cause**: returning in only one branch, leaving another path falling off the end. **Fix**: return from every path, or end with a trailing block expression.
+
+## Closure Capturing an Outer Variable
+
+```
+error[lowering]: closures cannot capture outer-scope variables (not yet supported); `y` is bound in the enclosing scope
+```
+
+**Cause**: a closure uses an outer variable directly. **Fix**: pass the value in as a parameter.
+
+## Tuple Index Problems
+
+```
+error[type checking]: tuple index must be an integer constant within range
+error[parsing]: expected identifier, found integer
+```
+
+**Cause**: a variable index, an out-of-range index, or the `t.0` form. **Fix**: tuple indexes must be literal constants, written `t[0]` (no `t.0`). For dynamic indexing, use an array.
 
 ## Forgetting to Free Strings
 
-This is not a compile error, but memory gradually grows at runtime. **Symptom**: The longer the program runs, the higher the memory usage gets.
+Not a compile error — memory grows at runtime. **Symptom**: memory rises the longer the program runs.
 
-**Cause**: The results of `int_to_str`, `substr`, or runtime concatenation were not freed with `str_free`. **Fix**: Free after use (see Chapter 8, "Who is Responsible for Freeing").
+**Cause**: results of `int_to_str`, `substr`, or runtime concatenation are never `str_free`d. **Fix**: free them after use (see Chapter 8, "Who frees it").
 
 ## Arena Overflow
 
@@ -87,60 +114,60 @@ This is not a compile error, but memory gradually grows at runtime. **Symptom**:
 arena overflow: alloc() needs 2 slot(s) = 16 bytes, capacity is 8 bytes
 ```
 
-**Symptom**: The program prints the line above and terminates with exit code 3 at runtime.
+**Symptom**: the program prints that line and exits with code 3.
 
-**Cause**: The memory requested by `alloc` exceeds the capacity of `arena(N)`. **Fix**: Increase `N`, or review the allocation logic.
+**Cause**: `alloc` exceeded the `arena(N)` capacity. **Fix**: raise `N`, or check the allocation logic.
 
-## Library Package Has Top-Level Statements
-
-```
-[Package Manager] library packages must not have top-level statements
-```
-
-**Cause**: The dependency library's `main.aero` contains executable statements like `print(...)`. **Fix**: Library packages should only contain function definitions.
-
-## extern Function Type Not Allowed
+## Top-level Statements in a Library Package
 
 ```
-[Type] extern "C" parameter `x` type `bool` is not C ABI compatible
+error: library mathlib may only contain declarations; non-declaration statement at line 1
 ```
 
-**Cause**: `bool` (or arrays, tuples) cannot cross the C ABI. **Fix**: Use `i32`/`i64`/`str`/`*T` for parameters, and `i32`/`i64`/`*T`/void for return types.
+**Cause**: a dependency's `main.aero` contains executable statements such as `print(...)`. **Fix**: library packages should contain function definitions only.
+
+## Disallowed extern Function Types
+
+```
+error[lowering]: extern "C" parameter `x` type `bool` is not C ABI compatible (only i32/i64/f32/f64/*T/str)
+```
+
+**Cause**: `bool` (or arrays, tuples) cannot cross the C ABI. **Fix**: use `i32`/`i64`/`f32`/`f64`/`str`/`*T` for parameters and `i32`/`i64`/`f32`/`f64`/`*T`/void for returns.
 
 ## matmul Dimension Mismatch
 
 ```
-[Type] matmul dimension mismatch: 2x3 and 2x3 cannot be multiplied
+error[type checking]: matmul dimension mismatch: 2x3 and 2x3 cannot be multiplied (left columns must equal right rows)
 ```
 
-**Cause**: The number of columns in the left matrix does not equal the number of rows in the right matrix. **Fix**: Check the shapes of both matrices (`tensor(rows, columns)`).
+**Cause**: left columns ≠ right rows. **Fix**: check both shapes (`tensor(rows, cols)`).
 
-## Generic Parameter Name Conflict
+## Generic Parameter Name Collision
 
 ```
-[Type] generic type parameter `i64` collides with a builtin type name
+error[lowering]: generic type parameter `i64` collides with a builtin type name
 ```
 
-**Cause**: Using `i64`/`i32`/`bool`/`str` as a generic parameter name. **Fix**: Use names like `T`, `U`, etc.
+**Cause**: using `i64`/`i32`/`bool`/`str` as a generic parameter name. **Fix**: use names like `T` or `U`.
 
 ## Native Array Out of Bounds
 
-The compiler may not always catch this (constant-length literals are checked at compile time); out-of-bounds access at runtime is undefined behavior. **Fix**: Ensure the index is within `[0, len)`.
+The compiler checks only constant literal cases; out-of-range at runtime is undefined behavior. **Fix**: guarantee the index is in `[0, len)`.
 
-> **Vec Dynamic Array**: `get(i)` returns 0 if out of bounds, `set(i, v)` silently ignores the write — it won't crash or corrupt memory.
+> **Vec dynamic arrays**: `get(i)` returns 0 when out of range and `set(i, v)` ignores the write — no crash, no memory corruption.
 
 ## Division by Zero
 
-Aero checks for division by zero; dividing by zero returns 0 and does not crash. However, relying on "division by zero returns 0" for logic is a bad habit — it's recommended to ensure the divisor is not zero yourself.
+Aero checks the divisor at runtime; when it is 0 the program prints `aero: division by zero (line N)` and exits with code 3. Make sure your divisor is nonzero.
 
 ## No Squiggles in the Editor
 
-You installed the Aero extension (`aero-lang`) in VS Code, but the editor never flags a compile error.
+VS Code has the Aero extension (`aero-lang`) installed, but mistakes are not underlined.
 
-**Cause**: Syntax highlighting works out of the box, but compile errors need the extension to reach the compiler's language server. **Fix**: Make sure the extension is 1.2.1 or newer, and point `aero.lsp.executablePath` at the full path of `aero.exe`. The diagnostics payload was only fixed in 1.2.1 — earlier versions had the path configured and every diagnostic was still dropped by the editor.
+**Cause**: syntax highlighting works out of the box, but compile diagnostics need the extension's language service. **Fix**: update the extension to the latest version, and point `aero.lsp.executablePath` at the full path of `aero.exe`. Older extensions handle the diagnostic format unreliably and may drop every diagnostic even when the path is correct.
 
-## What if You Can't Remember
+## If You Get Stuck
 
-- Look at the first line of the error: line number, column number, and stage name.
-- The stage name tells you where to look: `[Syntax]` for syntax, `[Type]` for types, `[Borrow Check]` for borrows, `[Code Generation]` is rare.
-- The messages are in English, but the format is fixed. Flip to the corresponding entry in this chapter for reference.
+- Read the first line: `error[stage]`.
+- The stage tells you where to look: `parsing` for syntax, `lowering` for names and return paths, `type checking` for types, `borrow checking` for borrows, `codegen` rarely.
+- Messages are in English but the format is fixed. Find the matching entry in this chapter.

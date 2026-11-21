@@ -136,42 +136,60 @@ while (i < 5) {
 
 `sum` 应该声明在循环外面。
 
+## Aero 1.2.5 新增：match 表达式
 
-## Aero 1.2.5 新增：Match 表达式
+> `match` 是 Aero 1.2.5 引入的。1.2.6 起补充了裸标识符的绑定语义。
 
-> 以下为 Aero 1.2.5 新增内容。
+`match` 是模式匹配，比 `if / else if` 链更简洁。语法有三条硬要求：
 
-`match` 是模式匹配，比 `if / else if` 链更简洁、更不易漏分支。
+1. 被匹配的值写在**括号**里：`match (x)`。
+2. 每个 arm 的**分支体必须是花括号块**。
+3. arm 之间不需要逗号。
 
-``ero
+```aero
 let x = 3;
-match x {
-    1 => print("one\n"),
-    2 => print("two\n"),
-    3 => print("three\n"),
-    _ => print("other\n"),
+match (x) {
+    1 => { print("one\n"); }
+    2 => { print("two\n"); }
+    3 => { print("three\n"); }
+    _ => { print("other\n"); }
 }
 // 打印 three
-``
+```
 
-`_` 是通配符，匹配其他所有情况。match 必须**穷尽**——所有可能的值都要有对应分支。
+`_` 是通配符，匹配其他所有情况。
 
-### Match 守卫
+**注意：Aero 的 `match` 不做穷尽性检查。** 真值可能落到所有 arm 之外（比如上面的 `match (x)` 只写 `1` / `2` 且没有 `_`），这时什么都不执行，编译器不报错。想要"兜底"就自己写 `_`。
 
-每个分支可以加 `if` 条件：
+### 绑定模式：小写裸标识符
 
-``ero
+arm 里出现的**小写开头裸标识符**是绑定模式，它把被匹配的值绑到一个新名字上：
+
+```aero
 let score = 85;
-match score {
-    s if s >= 90 => print("A\n"),
-    s if s >= 80 => print("B\n"),
-    s if s >= 70 => print("C\n"),
-    _ => print("D/F\n"),
+match (score) {
+    s if s >= 90 => { print("A\n"); }
+    s if s >= 80 => { print("B\n"); }
+    s if s >= 70 => { print("C\n"); }
+    _ => { print("D/F\n"); }
 }
 // 打印 B
-``
+```
 
-`s` 把 match 的值绑定给分支体，`if` 条件可以引用它。
+`s` 把 `score` 的值绑定给分支体，后面的 `if` 条件可以引用它。
+
+大写开头的标识符不会被当成绑定，而是当作枚举变体的名字。写枚举匹配时用 `Enum::Variant` 最清楚：
+
+```aero
+enum Color { Red, Green, Blue }
+
+let c = Color::Green;
+match (c) {
+    Color::Red => { print("red\n"); }
+    Color::Green => { print("green\n"); }
+    Color::Blue => { print("blue\n"); }
+}
+```
 
 ## 练习
 
@@ -179,3 +197,4 @@ match score {
 2. 用 while 计算 1 到 100 的和，输出 5050。
 3. 写一个程序：从 1 开始，每次乘 2，打印，直到超过 1000。看它打印几个数。
 4. 用 if/else if 把百分制成绩映射成等级（A/B/C/D/E），打印出来。
+5. 用 `match` 重写第 4 题，体会两种写法的差别。

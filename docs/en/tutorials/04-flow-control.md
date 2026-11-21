@@ -11,17 +11,17 @@ if (x > 0) {
 }
 ```
 
-The condition is written in parentheses and must be a `bool` expression. The `else` clause can be omitted:
+Conditions go inside parentheses and must be `bool` expressions. The `else` branch is optional:
 
 ```aero
 let x = 10;
 if (x > 100) {
     print("big\n");
 }
-// x is not greater than 100, so nothing happens
+// when x is not greater than 100, nothing happens
 ```
 
-A numeric value like `x` cannot be used directly as a condition. `if (x)` is valid in C (non-zero is truthy), but in Aero it's a compile error — you must write `if (x != 0)`. This is intentional: strict typing, no implicit conversions.
+A number cannot be used as a condition directly. `if (x)` is legal in C (nonzero means true) but a compile error in Aero — write `if (x != 0)`. This is deliberate: strict types, no implicit conversions.
 
 ## if / else if Chains
 
@@ -38,7 +38,7 @@ if (score >= 90) {
 }
 ```
 
-It scans from top to bottom, executing the first branch whose condition is true, and skipping the rest.
+The first true branch runs; the rest are skipped.
 
 ## while Loops
 
@@ -48,12 +48,12 @@ while (i < 5) {
     print("%d\n", i);
     i = i + 1;
 }
-// outputs 0 1 2 3 4
+// prints 0 1 2 3 4
 ```
 
-Remember to update the condition variable inside the loop body, otherwise you'll get an infinite loop. Press `Ctrl+C` to interrupt an infinite loop.
+Remember to update the loop variable, or the loop never ends. `Ctrl+C` interrupts an infinite loop.
 
-The while condition, like if, must be a bool:
+Like `if`, a `while` condition must be a bool:
 
 ```aero
 let i = 10;
@@ -63,10 +63,10 @@ while (i > 0) {
 print("done\n");
 ```
 
-## Combined Usage
+## Combining Them
 
 ```aero
-// Print all numbers from 1 to 100 that are divisible by 3
+// print every number from 1 to 100 divisible by 3
 let i = 1;
 while (i <= 100) {
     if (i % 3 == 0) {
@@ -76,14 +76,14 @@ while (i <= 100) {
 }
 ```
 
-`%` is the modulo (remainder) operator. `i % 3 == 0` means i is divisible by 3.
+`%` is modulo (remainder). `i % 3 == 0` means i is divisible by 3.
 
 ## break and continue
 
-`break` ends the whole loop immediately; `continue` skips the rest of the current round and moves straight on to the next one:
+`break` ends the whole loop immediately; `continue` skips the rest of the current iteration and starts the next one:
 
 ```aero
-// break: stop at the first multiple of 7 within 100
+// break: the first multiple of 7 up to 100, then stop
 let i = 1;
 while (i <= 100) {
     if (i % 7 == 0) {
@@ -95,7 +95,7 @@ while (i <= 100) {
 ```
 
 ```aero
-// continue: skip multiples of 3 and add up the rest
+// continue: skip multiples of 3 and sum the rest
 let i = 0;
 let sum = 0;
 while (i < 10) {
@@ -106,76 +106,95 @@ while (i < 10) {
 print("%d\n", sum);
 ```
 
-Both may only appear inside a loop body; using either one outside a loop is a compile error.
+Both may only appear inside a loop body; outside is a compile error.
 
-## Scope Reminder
+## A Scope Reminder
 
-The `{ }` in if and while also form blocks — variables declared inside a block become invalid when the block ends (as covered in Chapter 2). Note the cost of declaring variables inside a loop:
+The `{ }` of an `if` or `while` is also a block; variables declared inside die when the block ends (Chapter 2). Watch the cost of declaring variables inside loops:
 
 ```aero
 let total = 0;
 let i = 0;
 while (i < 10) {
-    let square = i * i;   // redeclared each iteration
+    let square = i * i;   // re-declared on every iteration
     total = total + square;
     i = i + 1;
 }
 print(total);   // 285
 ```
 
-`square` is created fresh each iteration and discarded — no problem. But if you declare a variable inside a loop that you intend to "persist across iterations," it will be reset every time — this is one of the most common pitfalls for beginners:
+`square` is created and discarded each iteration — fine. But if you declare a variable that should survive across iterations inside the loop, it resets every time — a classic beginner trap:
 
 ```aero
 let i = 0;
 while (i < 5) {
-    let sum = 0;          // wrong! sum is reset to 0 each iteration
+    let sum = 0;          // wrong! sum resets to 0 on every iteration
     sum = sum + i;
     i = i + 1;
 }
 ```
 
-`sum` should be declared outside the loop.
+`sum` belongs outside the loop.
 
+## New in Aero 1.2.5: match
 
-## Aero 1.2.5: Match Expressions
+> `match` arrived in Aero 1.2.5. 1.2.6 refined the binding semantics for bare identifiers.
 
-> New in Aero 1.2.5.
+`match` is pattern matching, more compact than an `if / else if` chain. Three hard syntax rules:
 
-`match` is pattern matching — cleaner and harder to miss branches than `if / else if` chains.
+1. The value is written in **parentheses**: `match (x)`.
+2. Each arm's **body must be a brace block**.
+3. Arms need no commas.
 
-``aero
+```aero
 let x = 3;
-match x {
-    1 => print("one\n"),
-    2 => print("two\n"),
-    3 => print("three\n"),
-    _ => print("other\n"),
+match (x) {
+    1 => { print("one\n"); }
+    2 => { print("two\n"); }
+    3 => { print("three\n"); }
+    _ => { print("other\n"); }
 }
 // prints three
-``
+```
 
-`_` is the wildcard — "anything else". Match must be **exhaustive** — every possible value needs a branch.
+`_` is the wildcard, matching everything else.
 
-### Match Guards
+**Note: Aero's `match` does not check exhaustiveness.** If the value falls outside every arm (for example the `match (x)` above with only `1` / `2` and no `_`), nothing runs and the compiler stays silent. Add `_` yourself when you want a catch-all.
 
-Add an `if` condition to any branch:
+### Binding patterns: bare lowercase identifiers
 
-``aero
+A **bare lowercase identifier** in an arm is a binding pattern: it binds the matched value to a new name:
+
+```aero
 let score = 85;
-match score {
-    s if s >= 90 => print("A\n"),
-    s if s >= 80 => print("B\n"),
-    s if s >= 70 => print("C\n"),
-    _ => print("D/F\n"),
+match (score) {
+    s if s >= 90 => { print("A\n"); }
+    s if s >= 80 => { print("B\n"); }
+    s if s >= 70 => { print("C\n"); }
+    _ => { print("D/F\n"); }
 }
 // prints B
-``
+```
 
-`s` binds the match value inside the branch so the guard can reference it.
+`s` binds `score`'s value for the body, and the following `if` condition can use it.
+
+Uppercase identifiers are not treated as bindings; they name enum variants. Use `Enum::Variant` for enum matches:
+
+```aero
+enum Color { Red, Green, Blue }
+
+let c = Color::Green;
+match (c) {
+    Color::Red => { print("red\n"); }
+    Color::Green => { print("green\n"); }
+    Color::Blue => { print("blue\n"); }
+}
+```
 
 ## Exercises
 
-1. Print all odd numbers from 1 to 20.
-2. Use a while loop to compute the sum of 1 to 100, output 5050.
-3. Write a program: start from 1, multiply by 2 each iteration, print, until exceeding 1000. See how many numbers it prints.
-4. Use if/else if to map a percentage grade to a letter grade (A/B/C/D/E), and print it out.
+1. Print every odd number from 1 to 20.
+2. Sum 1 through 100 with a while loop; print 5050.
+3. Starting at 1, multiply by 2 each time and print until the value exceeds 1000. Count how many numbers appear.
+4. Map percentage scores to letter grades (A/B/C/D/E) with if/else if and print the result.
+5. Rewrite exercise 4 with `match` and compare the two styles.

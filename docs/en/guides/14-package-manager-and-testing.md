@@ -29,7 +29,7 @@ Generated `Aero.toml`:
 ```toml
 [package]
 name = "mytool"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 ```
 
@@ -108,10 +108,13 @@ A failed assertion looks like this (program exits with non-zero code):
 
 ## Test Framework: test_ Prefix
 
-Aero's testing convention: **functions whose names start with `test_`** are collected by `aero test` and run one by one.
+Aero's testing convention: **functions whose names start with `test_`** are collected by `aero test` and run one by one. Test files must live in the package's **`tests/` directory** (`test_` functions in `src/main.aero` are not collected). Each test file is compiled independently, so define whatever it uses in the file itself:
 
 ```aero
-// Tests written in main.aero
+// tests/calc_test.aero
+fn square(x: i64) -> i64 { return x * x; }
+fn add(a: i64, b: i64) -> i64 { return a + b; }
+
 fn test_square() {
     assert_eq(square(4), 16);
     assert_eq(square(-3), 9);
@@ -131,27 +134,27 @@ aero test
 Output:
 
 ```
+=== tests\calc_test.aero ===
+
 PASS  test_square
 PASS  test_add
 2 tests: 2 passed, 0 failed
 ```
 
-If any test fails (assertion failure), the corresponding function prints `FAIL`, and the final exit code is non-zero. CI pipelines rely on this to determine whether the build passes.
+Each test file is summarized separately. If any test fails (assertion failure), the corresponding function prints `FAIL`, and the final exit code is non-zero. CI pipelines rely on this to determine whether the build passes.
 
 You can also test a single file:
 
 ```bash
-aero test mytests.aero
+aero test tests/calc_test.aero
 ```
-
-Or place test files in the `tests/` directory (`.aero` files), and `aero test` will run all test files in that directory.
 
 ## A Complete Workflow
 
 ```bash
 aero new calculator
 cd calculator
-# Edit src/main.aero, write functions and test_ tests
+# Edit src/main.aero, put test_ tests in tests/
 aero test        # Run tests first
 aero run         # Then run
 aero build       # Finally produce the exe

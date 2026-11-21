@@ -1,6 +1,6 @@
 # 07 Arrays and Tuples
 
-## Arrays: A Sequence of Values of the Same Type
+## Arrays: A Sequence of Values of One Type
 
 ```aero
 let arr = [1, 2, 3];
@@ -8,14 +8,14 @@ print(arr[0]);   // 1
 print(arr[2]);   // 3
 ```
 
-Arrays use square brackets `[1, 2, 3]`, elements are accessed with `arr[0]`, and indexing starts at 0.
+Arrays use brackets `[1, 2, 3]`; elements are accessed as `arr[0]`, zero-based.
 
-The type of an array is `[element type; length]`. The `arr` above has type `[i64; 3]`. **The length is part of the type** — `[i64; 3]` and `[i64; 4]` are two different types and cannot be assigned to each other.
+An array's type is `[element_type; length]`. `arr` above has type `[i64; 3]`. **The length is part of the type** — `[i64; 3]` and `[i64; 4]` are different types and cannot be assigned to each other.
 
-## Array Elements Must Be of the Same Type
+## Elements Must Share a Type
 
 ```aero
-// let bad = [1, true];   // Error: array element types are inconsistent
+// let bad = [1, true];   // error: array elements have inconsistent types
 ```
 
 ## Modifying Elements
@@ -26,7 +26,7 @@ arr[0] = 100;
 print(arr[0]);   // 100
 ```
 
-## Direct Indexing of Array Literals
+## Indexing an Array Literal Directly
 
 ```aero
 print([10, 20, 30][1]);   // 20
@@ -34,27 +34,28 @@ print([10, 20, 30][1]);   // 20
 
 ## Empty Arrays
 
-`[]` cannot infer the element type, so a type annotation is required:
+`[]` cannot infer its element type, so it needs an annotation:
 
 ```aero
 let empty: [i64; 0] = [];
-print(len_arr(empty));  // see exercise below
 ```
+
+The length lives in the type, and there is no runtime length builtin — `len()` accepts only `str`. When you need the length, use the constant you already know, or use `Vec`, whose length can change at runtime.
 
 ## Array Pitfall: No Bounds Checking
 
-Aero 1.2.1's **native arrays** (`[T; N]`) **do not perform bounds checking** on access (the compiler only checks constant-length literals at compile time; out-of-bounds access at runtime is undefined behavior). Don't write:
+Aero's **native arrays** (`[T; N]`) perform **no bounds checks** at access time (only constant literal cases are checked at compile time; out-of-range at runtime is undefined behavior). Don't write:
 
 ```aero
 let arr = [1, 2, 3];
-// print(arr[5]);   // Runtime out-of-bounds, unpredictable result — don't do this
+// print(arr[5]);   // out-of-bounds at runtime, unpredictable — never do this
 ```
 
-You must ensure the index is within `0 <= i < length`. This is common in systems-level languages — fast, but the responsibility is yours.
+Guarantee `0 <= i < length` yourself. That is normal for systems languages — fast, but the responsibility is yours.
 
-> **Dynamic arrays (Vec) have different bounds behavior**: `Vec`'s `get(i)` and `set(i, v)` methods include bounds checking. On out-of-bounds access, `get` returns 0 and `set` is silently ignored — no crash. See Chapter 19 "Vec and Collection Types" for details.
+> **Dynamic arrays (Vec) behave differently**: `Vec::get(i)` and `set(i, v)` are bounds-checked. Out of range, `get` returns 0 and `set` is ignored — no crash. See the [builtin function reference](../api/builtin-functions-reference.md) for the full Vec method table.
 
-## Tuples: Packing Different Types Together
+## Tuples: Packing Different Types
 
 ```aero
 let t = (10, true);
@@ -62,18 +63,23 @@ print(t[0]);   // 10
 print(t[1]);   // true
 ```
 
-Tuples use parentheses `(a, b)`, and elements can be of different types. The type is written as `(i64, bool)`.
+Tuples use parentheses `(a, b)`; elements may have different types. The type is `(i64, bool)`.
 
-Tuple indices **must be integer constants**, and **bounds are checked at compile time**:
+Tuple indexes **must be integer constants**, checked for range at compile time:
 
 ```aero
 let t = (10, true);
 print(t[0]);   // 10
-// print(t[2]);   // Compile error: tuple index out of bounds
-// print(t[i]);   // Compile error: tuple index must be an integer constant
+// print(t[2]);   // compile error: tuple index out of range
+// print(t[i]);   // compile error: tuple index must be an integer constant
 ```
 
-Tuples are suitable for "temporarily packing a few related values together," such as returning multiple results from a function:
+Two syntaxes that do not exist — don't try them:
+
+- There is no `t.0` — `t.0` is a parse error; use `t[0]`.
+- There is no destructuring — `let (a, b) = t;` is unsupported; read elements one by one.
+
+Tuples are good for "temporarily packing a few related values", for example returning multiple results:
 
 ```aero
 fn divmod(a: i64, b: i64) -> (i64, i64) {
@@ -85,47 +91,47 @@ print(r[0]);   // 3
 print(r[1]);   // 2
 ```
 
-## Arrays vs Tuples: How to Choose
+## Array vs Tuple
 
-- Same type of elements, logically variable-length (iterating with loops) → Array.
-- A small number of values of different types packed together → Tuple.
+- Same element type and logical looping → array.
+- A few values of different types packed together → tuple.
 
-Note that Aero 1.2.1 arrays **do not support changing length at runtime** (no push/pop), and you cannot use a variable for the array length (the `n` in `[i64; n]` must be a compile-time constant).
+Note that Aero's native arrays **cannot change length at runtime** (no push/pop), and the length cannot be a variable (`[i64; n]` requires a compile-time constant). Use `Vec` when you need dynamic length.
 
+## New in Aero 1.2.5: Tuple Pattern Matching
 
-## Aero 1.2.5: Tuple Pattern Matching
+> The following was added in Aero 1.2.5.
 
-> New in Aero 1.2.5.
+A tuple can go straight into `match`, with one sub-pattern per position:
 
-Tuples can appear directly inside `match` with a sub-pattern in each position:
-
-``aero
+```aero
 let point = (3, 4);
-match point {
-    (0, 0) => print("origin\n"),
-    (x, 0) => print("on x-axis\n"),
-    (0, y) => print("on y-axis\n"),
-    (x, y) => print("(%d, %d)\n", x, y),
+match (point) {
+    (0, 0) => { print("origin\n"); }
+    (x, 0) => { print("on x-axis\n"); }
+    (0, y) => { print("on y-axis\n"); }
+    (x, y) => { print("(%d, %d)\n", x, y); }
 }
 // prints (3, 4)
-``
+```
 
-In `(x, 0)`, literal `0` matches the first component; `x` binds the second.
+In `(x, 0)`, the `0` is a literal match and `x` is a binding.
 
 ### With guards
 
-``aero
+```aero
 let t = (3, 4);
-match t {
-    (a, b) if a > b => print("first > second\n"),
-    (a, b) if a < b => print("first < second\n"),
-    _ => print("equal\n"),
+match (t) {
+    (a, b) if a > b => { print("first > second\n"); }
+    (a, b) if a < b => { print("first < second\n"); }
+    _ => { print("equal\n"); }
 }
 // prints first < second
-``
+```
 
 ## Exercises
 
-1. Write a function `sum3(arr: [i64; 3]) -> i64` that returns the sum of three elements, and verify it with `[5, 6, 7]`.
-2. Write a function that returns `(quotient, remainder)`, test it with a negative number, and observe the result (think about whether `-17 / 5` is `-3` or `-4`).
-3. Use a loop to sum the elements of `[1, 2, 3, 4, 5]` and print the total (hint: use a variable index to access `arr[i]` in the loop).
+1. Write `sum3(arr: [i64; 3]) -> i64` returning the sum of the three elements; verify with `[5, 6, 7]`.
+2. Write a function returning `(quotient, remainder)`; test with negative numbers and observe whether `-17 / 5` is `-3` or `-4`.
+3. Sum the elements of `[1, 2, 3, 4, 5]` with a loop (hint: use a variable index into `arr[i]`).
+4. Rewrite the result handling of exercise 2 with tuple pattern matching: write `match (divmod(17, 5))` and print the quotient and remainder separately.

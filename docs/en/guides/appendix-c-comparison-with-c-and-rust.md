@@ -45,7 +45,7 @@ Aero's `str` is the same as C's `char*` and can be passed directly to C function
 
 Aero's borrow rules are a simplified version of Rust's rules:
 
-| Rule | Rust | Aero 1.2.1 |
+| Rule | Rust | Aero |
 | --- | --- | --- |
 | Multiple immutable borrows coexist | ✅ | ✅ |
 | Mutable borrow is exclusive | ✅ | ✅ |
@@ -76,7 +76,7 @@ fn max<T>(a: T, b: T) -> T {
 }
 ```
 
-All three are handled at compile time (Aero and Rust both use monomorphization). The difference: Rust uses traits to constrain "what operations T supports," while Aero 1.2.1 simplifies this to "check only at instantiation" — looser constraints, errors caught later.
+All three are handled at compile time (Aero and Rust both use monomorphization). The difference: Rust uses traits to constrain "what operations T supports," while Aero simplifies this to "check only at instantiation" — looser constraints, errors caught later.
 
 ## Arrays
 

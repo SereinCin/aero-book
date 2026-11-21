@@ -37,17 +37,23 @@ print(string_len("hi"));   // 2
 
 ## 类型限制
 
-C 的 ABI 很古老，不是所有 Aero 类型都能穿过去。1.2.1 允许的：
+C 的 ABI 很古老，不是所有 Aero 类型都能穿过去。当前允许的：
 
 | 位置 | 允许的类型 |
 | --- | --- |
-| 参数 | `i32`、`i64`、`str`（即 `char*`）、`*T` 指针 |
-| 返回 | `i32`、`i64`、`*T` 指针、无返回值 |
+| 参数 | `i32`、`i64`、`f32`、`f64`、`str`（即 `char*`）、`*T` 指针 |
+| 返回 | `i32`、`i64`、`f32`、`f64`、`*T` 指针、无返回值 |
 
 **`bool` 不行**，`数组/元组` 不行：
 
 ```aero
-// extern "C" fn bad(x: bool) -> i64;   // 编译错误：bool 不是 C ABI 兼容类型
+// extern "C" fn bad(x: bool) -> i64;   // 编译错误
+```
+
+错误原文：
+
+```
+error[lowering]: extern "C" parameter `x` type `bool` is not C ABI compatible (only i32/i64/f32/f64/*T/str)
 ```
 
 ## 字符串和 C 的 `char*` 是一回事

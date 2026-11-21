@@ -2,7 +2,9 @@
 
 A beginner's guide to the Aero language, written for humans. Goal: after reading this book, you'll be able to write complete, runnable Aero programs that compile into standalone executables.
 
-Corresponding Aero version: **1.2.1** (2026).
+Corresponding Aero version: **1.2.6** (2026).
+
+> This repository is the single source of truth for the official Aero documentation. The website docs are synced from here; if they disagree, this repository wins.
 
 ## Table of Contents
 

@@ -15,7 +15,13 @@ Operators: `+` addition, `-` subtraction, `*` multiplication, `/` division, `-x`
 A few things to note:
 
 - **Integer division truncates**. `7 / 2` evaluates to `3`, not `3.5`. When you want a fractional result, use a floating-point type (`f32`/`f64`): `7.0 / 2.0` gives `3.5`.
-- **Division by zero does not crash**. Aero checks at runtime whether the divisor is 0; if it is, it returns 0. However, relying on "division by zero returns 0" for logic is generally bad practice — it's better to ensure the divisor is not zero yourself.
+- **Division by zero terminates the program**. Aero checks the divisor at runtime; when it is 0 it prints a diagnostic and exits with code 3:
+
+  ```
+  aero: division by zero (line 2)
+  ```
+
+  So make sure your divisor is nonzero — don't rely on "division by zero returns 0".
 - **Precedence is the same as C**: `* /` bind tighter than `+ -`, and parentheses `( )` have the highest precedence.
 
 ```aero
@@ -85,7 +91,8 @@ An expression is something that "has a value": `1 + 2`, `x > 0`, `"abc"` are all
 In Aero, `print(expression);` must always end with a semicolon. Missing a semicolon is the most common compilation error:
 
 ```
-error: line 1 col 9 [syntax analysis] expected `;`, found ...
+error[parsing]: expected `;`, found ...
+   --> file.aero:1:9
 ```
 
 When you see this, check the previous line for a missing semicolon.

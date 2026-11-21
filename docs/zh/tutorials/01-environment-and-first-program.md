@@ -59,15 +59,22 @@ scripts\build.bat
 target\debug\aero.exe
 ```
 
-没有参数时它会打印用法：
+没有参数时它会打印用法（节选）：
 
 ```
 Usage:
   aero run <file.aero | package dir>   compile and run
-  aero build [file.aero | dir]         compile to a standalone executable (AOT)
+  aero build [file.aero | dir]         compile to a standalone exe (AOT)
   aero new <name>                      create a new package skeleton
+  aero check <file.aero | dir>         compile-check, no run
   aero test [file.aero]                run tests (default: all in tests/)
+  aero fmt <file.aero>                 format a source file in place
+  aero bench <file.aero>               run benchmarks with timing
+  aero clippy <file.aero>              run the static linter
+  ...
 ```
+
+完整的子命令列表用 `aero help` 查看。
 
 方便起见，建议把 `target\debug` 目录加入系统 PATH 环境变量，这样可以在任何目录直接敲 `aero` 命令：
 
@@ -137,10 +144,11 @@ hello.exe
 Aero 的编译错误是英文的，格式统一：
 
 ```
-错误: line 3 col 5 [语法分析] expected `;`, found `}`
+error[parsing]: expected `;`, found `}`
+   --> hello.aero:3:5
 ```
 
-从左到右：出错的行列、出错阶段（词法/语法/类型/借用/代码生成）、具体消息。看到错误先看行列，再看消息，最后顺着行列去代码里找。
+从左到右：阶段名、具体消息，下一行是文件行列。阶段名告诉你错误类型（`parsing` 语法、`lowering` 名称解析、`type checking` 类型、`borrow checking` 借用、`codegen` 代码生成）。看到错误先看阶段，再看行列，最后顺着行列去代码里找。
 
 ## 练习
 

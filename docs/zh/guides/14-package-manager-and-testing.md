@@ -29,7 +29,7 @@ aero new mytool
 ```toml
 [package]
 name = "mytool"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 ```
 
@@ -108,10 +108,13 @@ assert_eq(add(2, 3), 5);   // add 的结果必须是 5
 
 ## 测试框架：test_ 前缀
 
-Aero 的测试约定：**函数名以 `test_` 开头**，就会被 `aero test` 收集并逐个运行。
+Aero 的测试约定：**函数名以 `test_` 开头**，就会被 `aero test` 收集并逐个运行。测试文件要放在包的 **`tests/` 目录**下（`src/main.aero` 里的 `test_` 函数不会被收集）。每个测试文件是独立编译的，用到什么函数就在文件里写清楚：
 
 ```aero
-// tests 写在 main.aero 里
+// tests/calc_test.aero
+fn square(x: i64) -> i64 { return x * x; }
+fn add(a: i64, b: i64) -> i64 { return a + b; }
+
 fn test_square() {
     assert_eq(square(4), 16);
     assert_eq(square(-3), 9);
@@ -131,20 +134,20 @@ aero test
 输出：
 
 ```
+=== tests\calc_test.aero ===
+
 PASS  test_square
 PASS  test_add
 2 tests: 2 passed, 0 failed
 ```
 
-任何一个测试失败（断言失败），对应的函数打印 `FAIL`，最终退出码非 0。CI 里靠这个判断构建是否通过。
+每个测试文件单独汇总。任何一个测试失败（断言失败），对应的函数打印 `FAIL`，最终退出码非 0。CI 里靠这个判断构建是否通过。
 
 也可以测单个文件：
 
 ```bash
-aero test mytests.aero
+aero test tests/calc_test.aero
 ```
-
-或者把测试文件放在 `tests/` 目录（`.aero` 文件），`aero test` 会跑目录里所有测试文件。
 
 ## 一个完整流程
 

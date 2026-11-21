@@ -19,6 +19,20 @@ print(add(1, 2));   // 3
 - `{ ... }` 是函数体；
 - `return` 返回值。
 
+## 块尾表达式就是返回值
+
+函数体最后一行如果是一个**不带分号的表达式**，它就是这个函数的返回值，等价于写 `return`：
+
+```aero
+fn add(a: i64, b: i64) -> i64 {
+    a + b
+}
+
+print(add(1, 2));   // 3
+```
+
+两种写法完全等价。短的函数用尾表达式，逻辑分支多的时候用 `return`。
+
 ## 没有返回值的函数
 
 返回类型可以省略，这样的函数"做事情但不给结果"：
@@ -98,9 +112,9 @@ fn outer() {
 }
 ```
 
-## 函数调用不能缺少返回值类型检查
+## 返回值和返回路径的规则
 
-一个常见困惑：为什么 `return` 写不写都有讲究？
+`return` 的写法有讲究：
 
 - 声明了 `-> i64`，函数里 `return` 必须带值。
 - 没声明返回类型，`return` 不能带值。
@@ -116,6 +130,26 @@ fn g() {
 }
 ```
 
+从 1.2.6 起，编译器还会检查**每一条路径**是否都返回了值。非 `void` 函数的任意一条执行路径都不能"走到函数末尾还没返回"：
+
+```aero
+fn bad(x: i64) -> i64 {
+    if (x > 0) { return 1; }
+    // 错误：x <= 0 时走到函数末尾，没有返回值
+}
+```
+
+错误原文：
+
+```
+error[lowering]: function `bad` has return type `I64` but a path through its body reaches the end without returning a value; every branch must return or end with an expression
+```
+
+三条配套规则：
+
+- `if` 如果要用作返回路径，**两个分支都得返回**（或者写尾表达式）。
+- `match` 要覆盖全部枚举变体，或者有一个兜底 arm。
+- `loop` 没有 `break` 时被视为"不会正常结束"，不需要返回。
 
 ## Aero 1.2.5 新增：闭包
 
@@ -123,28 +157,43 @@ fn g() {
 
 闭包就是匿名函数，用 `|参数| -> 返回类型 { 体 }` 内联声明：
 
-``ero
+```aero
 let square = |x: i64| -> i64 { x * x };
 print(square(5));   // 25
-``
+```
 
 ### 多语句 block body
 
-``ero
+```aero
 let f = |x: i64| -> i64 {
     let y = x * 2;
     let z = y + 1;
     z
 };
 print(f(5));   // 11
-``
+```
 
 block body 最后一个表达式就是返回值，不需要写 `return`。
 
 ### 闭包与普通函数的区别
 
-- 闭包必须显式标注参数和返回类型。
-- 当前版本闭包不捕获外部变量（1.2.6 起会支持）。
+- 闭包必须显式标注参数和返回类型，编译器不从闭包体推断返回类型。
+- **闭包不能捕获外部变量**，这是硬限制（1.2.6 仍然如此）。捕获会直接编译失败：
+
+```aero
+let y = 2;
+// let f = |x: i64| -> i64 { x + y };
+// error[lowering]: closures cannot capture outer-scope variables (not yet supported); `y` is bound in the enclosing scope
+```
+
+需要用的值，请通过参数传进去：
+
+```aero
+let y = 2;
+let add_y = |x: i64, y: i64| -> i64 { x + y };
+print(add_y(3, y));   // 5
+```
+
 - 调用方式和普通函数完全一样：`closure(args)`。
 
 ## 练习
@@ -153,3 +202,4 @@ block body 最后一个表达式就是返回值，不需要写 `return`。
 2. 写斐波那契函数 `fib(n) -> i64`（fib(0)=0, fib(1)=1, fib(n)=fib(n-1)+fib(n-2)），打印 fib(10)。
 3. 写一个函数 `is_prime(n) -> i64`（返回 1 表示质数、0 表示不是），打印 2 到 30 之间所有质数。
 4. 验证一下：函数里改参数，外面变量不变。
+5. 把练习 1 的 `max2` 改成尾表达式写法，去掉 `return`，确认结果不变。

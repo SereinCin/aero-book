@@ -12,16 +12,30 @@ print(add(1, 2));   // 3
 
 Breaking it down:
 
-- `fn` keyword declares a function;
+- `fn` declares a function;
 - `add` is the function name;
-- `(a: i64, b: i64)` is the parameter list, each parameter is `name: type`;
+- `(a: i64, b: i64)` is the parameter list, each parameter written `name: type`;
 - `-> i64` is the return type;
 - `{ ... }` is the function body;
-- `return` returns a value.
+- `return` hands back the value.
+
+## The Trailing Expression Is the Return Value
+
+If the last line of a function body is an **expression without a semicolon**, it becomes the return value — exactly equivalent to `return`:
+
+```aero
+fn add(a: i64, b: i64) -> i64 {
+    a + b
+}
+
+print(add(1, 2));   // 3
+```
+
+Both forms are equivalent. Use a trailing expression for short functions and `return` when there are several branches.
 
 ## Functions Without a Return Value
 
-The return type can be omitted — such functions "do something but don't give back a result":
+The return type can be omitted; such a function "does something but gives no result":
 
 ```aero
 fn greet(name: i64) {
@@ -31,9 +45,9 @@ fn greet(name: i64) {
 greet(7);   // hello 7
 ```
 
-## Parameters Are Copied
+## Arguments Are Copied
 
-Aero function parameters are passed by value: modifying a parameter inside the function does not affect the caller's variable.
+Aero passes arguments by value: changing a parameter inside the function does not affect the caller's variable.
 
 ```aero
 fn bump(n: i64) {
@@ -46,7 +60,7 @@ bump(x);
 print("outside: %d\n", x);      // outside: 10, unchanged
 ```
 
-To modify the caller's variable, use references (Chapter 9) or have the function return a new value.
+To change the caller's variable, use a reference (Chapter 9) or return a new value.
 
 ## Recursion
 
@@ -61,13 +75,13 @@ fn fact(n: i64) -> i64 {
 print(fact(5));   // 120
 ```
 
-This is the most standard recursive example. A recursive function must have a "termination condition" (`n <= 1`), otherwise it will recurse infinitely until the stack overflows.
+This is the standard recursion example. A recursive function must have a base case (`n <= 1`); otherwise it recurses until the stack overflows.
 
-Aero allocates 64MB of stack space for recursive programs (a significant increase from the default ~1MB), allowing safe recursion to tens of thousands of levels. However, "infinite recursion" will still cause a stack overflow — a termination condition is always required.
+Aero gives recursive programs a 64 MB stack (versus the usual ~1 MB), so tens of thousands of frames are safe. Infinite recursion still overflows — the base case is always mandatory.
 
-## Forward Calls: Functions Can Be Defined Later
+## Forward Calls: Functions May Be Defined Later
 
-Aero uses a two-pass compilation: the first pass collects all function signatures, and the second pass generates code. So functions **can call each other and can call functions defined later**:
+Aero scans in two passes: the first collects every function signature, the second generates code. So functions **can call each other and can call functions defined later**:
 
 ```aero
 fn is_even(n: i64) -> i64 {
@@ -84,72 +98,108 @@ print(is_even(10));   // 1 (true)
 print(is_odd(7));     // 1 (true)
 ```
 
-When `is_even` calls `is_odd`, `is_odd` hasn't been defined yet — that's fine, the compiler already knows its signature.
+When `is_even` calls `is_odd`, `is_odd` has not been defined yet — that's fine, the compiler already knows its signature.
 
 ## Scope Rules
 
-- The function body is an independent block: variables and parameters inside the function are not visible outside.
-- Function parameters can be reassigned within the function (like `n = n + 1` in `bump` above).
-- **Function definitions cannot be nested**: you cannot write `fn` inside a function body. All functions are top-level definitions.
+- A function body is its own block: variables and parameters inside are invisible outside.
+- Parameters can be reassigned inside the function (the `n = n + 1` in `bump` above).
+- **Function definitions cannot be nested**: you cannot write `fn` inside a function body. All functions are top-level.
 
 ```aero
 fn outer() {
-    // fn inner() {}   // Error: function definitions are not allowed inside function bodies
+    // fn inner() {}   // error: function definitions cannot be nested
 }
 ```
 
-## Function Calls and Return Type Checking
+## Return Values and Return Paths
 
-A common point of confusion: why does it matter whether you write `return` or not?
+The rules for `return`:
 
-- If `-> i64` is declared, `return` must carry a value.
-- If no return type is declared, `return` cannot carry a value.
+- With `-> i64`, `return` must carry a value.
+- Without a return type, `return` must not carry a value.
 
 ```aero
 fn f() -> i64 {
-    return 1;   // Must carry a value
+    return 1;   // must carry a value
 }
 
 fn g() {
-    return;     // Empty return, early exit
-    // return 1;  // Error
+    return;     // bare return, exits early
+    // return 1;  // error
 }
 ```
 
+Since 1.2.6, the compiler also checks **every path**. No path through a non-`void` function may "reach the end without returning":
 
-## Aero 1.2.5: Closures
+```aero
+fn bad(x: i64) -> i64 {
+    if (x > 0) { return 1; }
+    // error: when x <= 0, execution reaches the end without a value
+}
+```
 
-> New in Aero 1.2.5.
+The exact message:
 
-A closure is an anonymous function declared inline with `|params| -> RetType { body }`:
+```
+error[lowering]: function `bad` has return type `I64` but a path through its body reaches the end without returning a value; every branch must return or end with an expression
+```
 
-``aero
+Three companion rules:
+
+- An `if` used as a return path must return from **both** branches (or use trailing expressions).
+- `match` must cover all enum variants, or include a catch-all arm.
+- A `loop` without `break` is treated as never returning normally, so no return is required.
+
+## New in Aero 1.2.5: Closures
+
+> The following was added in Aero 1.2.5.
+
+A closure is an anonymous function, declared inline as `|params| -> return_type { body }`:
+
+```aero
 let square = |x: i64| -> i64 { x * x };
 print(square(5));   // 25
-``
+```
 
 ### Multi-statement block body
 
-``aero
+```aero
 let f = |x: i64| -> i64 {
     let y = x * 2;
     let z = y + 1;
     z
 };
 print(f(5));   // 11
-``
+```
 
-The last expression in a block body is the return value — no `return` keyword needed.
+The last expression of a block body is the return value; no `return` needed.
 
-### Closures vs named `fn`
+### How Closures Differ from Functions
 
-- Closures require explicit type annotations for params and return type.
-- Closures do not capture variables from the outer scope yet.
-- Invocation is identical: `closure(args)` works like calling a named function.
+- Closures must annotate both parameters and return type; the compiler does not infer the return type from the body.
+- **Closures cannot capture outer variables.** This is a hard limit (still true in 1.2.6). Capturing fails at compile time:
+
+```aero
+let y = 2;
+// let f = |x: i64| -> i64 { x + y };
+// error[lowering]: closures cannot capture outer-scope variables (not yet supported); `y` is bound in the enclosing scope
+```
+
+Pass the values you need as parameters instead:
+
+```aero
+let y = 2;
+let add_y = |x: i64, y: i64| -> i64 { x + y };
+print(add_y(3, y));   // 5
+```
+
+- Calling works exactly like a normal function: `closure(args)`.
 
 ## Exercises
 
-1. Write a `max2(a, b) -> i64` that returns the larger number; then write `max3(a, b, c)` that uses `max2` twice.
-2. Write a Fibonacci function `fib(n) -> i64` (fib(0)=0, fib(1)=1, fib(n)=fib(n-1)+fib(n-2)), and print fib(10).
-3. Write a function `is_prime(n) -> i64` (returns 1 for prime, 0 otherwise), and print all primes between 2 and 30.
-4. Verify: modifying a parameter inside a function does not change the outer variable.
+1. Write `max2(a, b) -> i64` returning the larger value, then `max3(a, b, c)` using `max2` twice.
+2. Write a Fibonacci function `fib(n) -> i64` (fib(0)=0, fib(1)=1, fib(n)=fib(n-1)+fib(n-2)) and print fib(10).
+3. Write `is_prime(n) -> i64` (1 for prime, 0 otherwise) and print every prime between 2 and 30.
+4. Verify that changing a parameter inside a function leaves the caller's variable unchanged.
+5. Rewrite `max2` from exercise 1 with a trailing expression instead of `return`, and confirm the result is unchanged.

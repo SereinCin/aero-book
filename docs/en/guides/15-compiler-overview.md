@@ -24,7 +24,7 @@ This is Aero's core. The AST is transformed into HIR (High-Level Intermediate Re
 2. **Type Inference**: You write `let x = 1 + 2;` without specifying the type, and the compiler infers it at compile time — it's `i64`. This is what the whitepaper means by "0.1 milliseconds to deduce a 64-bit integer type." Type mismatches (e.g., assigning an i64 to an i32) are caught here.
 3. **Borrow Check**: The borrow rules from Chapter 9 are verified here. Borrow conflicts prevent compilation — the program can't be generated at all.
 
-The stage names in error messages (`[Lexical]`, `[Syntax]`, `[Type]`, `[Borrow Check]`, `[Code Generation]`) indicate which step of the pipeline caught you.
+The stage names in error messages (`error[parsing]`, `error[lowering]`, `error[type checking]`, `error[borrow checking]`, `error[codegen]`) indicate which step of the pipeline caught you. Name resolution and the return-path check both report as `lowering`.
 
 ## Step 4: LLVM IR
 

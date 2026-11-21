@@ -59,15 +59,22 @@ Verify:
 target\debug\aero.exe
 ```
 
-Without arguments, it prints usage:
+Without arguments, it prints usage (excerpt):
 
 ```
 Usage:
   aero run <file.aero | package dir>   compile and run
-  aero build [file.aero | dir]         compile to a standalone executable (AOT)
+  aero build [file.aero | dir]         compile to a standalone exe (AOT)
   aero new <name>                      create a new package skeleton
+  aero check <file.aero | dir>         compile-check, no run
   aero test [file.aero]                run tests (default: all in tests/)
+  aero fmt <file.aero>                 format a source file in place
+  aero bench <file.aero>               run benchmarks with timing
+  aero clippy <file.aero>              run the static linter
+  ...
 ```
+
+Run `aero help` for the full subcommand list.
 
 For convenience, consider adding the `target\debug` directory to your system PATH environment variable so you can run `aero` commands from any directory:
 
@@ -137,10 +144,11 @@ The output is the same: `Hello, Aero!`. This exe does not depend on the Aero com
 Aero's compilation errors are in English, with a uniform format:
 
 ```
-error: line 3 col 5 [syntax analysis] expected `;`, found `}`
+error[parsing]: expected `;`, found `}`
+   --> hello.aero:3:5
 ```
 
-From left to right: the line and column of the error, the error stage (lexical/syntax/type/borrow/code generation), and the specific message. When you see an error, first check the line and column, then read the message, and finally go to the code at that location.
+From left to right: the stage name and the specific message, then the file and position on the next line. The stage tells you the kind of error (`parsing` syntax, `lowering` name resolution, `type checking` types, `borrow checking` borrows, `codegen` code generation). Read the stage first, then the position, then go to that place in the code.
 
 ## Exercises
 

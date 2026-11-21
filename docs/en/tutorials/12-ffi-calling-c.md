@@ -37,17 +37,23 @@ Here, the Aero name is `string_len`, but the C symbol it looks for during linkin
 
 ## Type Restrictions
 
-The C ABI is quite old, and not all Aero types can pass through it. Allowed in 1.2.1:
+The C ABI is quite old, and not all Aero types can pass through it. Currently allowed:
 
 | Position | Allowed Types |
 | --- | --- |
-| Parameters | `i32`, `i64`, `str` (i.e., `char*`), `*T` pointer |
-| Return | `i32`, `i64`, `*T` pointer, no return value |
+| Parameters | `i32`, `i64`, `f32`, `f64`, `str` (i.e., `char*`), `*T` pointer |
+| Return | `i32`, `i64`, `f32`, `f64`, `*T` pointer, no return value |
 
 **`bool` is not allowed**, `array/tuple` is not allowed:
 
 ```aero
-// extern "C" fn bad(x: bool) -> i64;   // Compile error: bool is not a C ABI-compatible type
+// extern "C" fn bad(x: bool) -> i64;   // Compile error
+```
+
+The exact message:
+
+```
+error[lowering]: extern "C" parameter `x` type `bool` is not C ABI compatible (only i32/i64/f32/f64/*T/str)
 ```
 
 ## Strings and C's `char*` Are the Same Thing
