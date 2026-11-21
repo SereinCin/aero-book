@@ -136,18 +136,22 @@ Output:
 ```
 === tests\calc_test.aero ===
 
+2 tests: 2 passed, 0 failed
+```
+
+In package mode, each test file is summarized separately — only the file header and the totals are printed. To see a per-test `PASS` line for every function, run a single file:
+
+```bash
+aero test tests/calc_test.aero
+```
+
+```
 PASS  test_square
 PASS  test_add
 2 tests: 2 passed, 0 failed
 ```
 
-Each test file is summarized separately. If any test fails (assertion failure), the corresponding function prints `FAIL`, and the final exit code is non-zero. CI pipelines rely on this to determine whether the build passes.
-
-You can also test a single file:
-
-```bash
-aero test tests/calc_test.aero
-```
+If any test fails (assertion failure), the exit code is non-zero. CI pipelines rely on this to determine whether the build passes.
 
 ## A Complete Workflow
 

@@ -136,25 +136,29 @@ aero test
 ```
 === tests\calc_test.aero ===
 
+2 tests: 2 passed, 0 failed
+```
+
+包模式下每个测试文件单独汇总，只打印文件头和统计。想看到每个测试函数逐条的 `PASS` 行，测单个文件：
+
+```bash
+aero test tests/calc_test.aero
+```
+
+```
 PASS  test_square
 PASS  test_add
 2 tests: 2 passed, 0 failed
 ```
 
-每个测试文件单独汇总。任何一个测试失败（断言失败），对应的函数打印 `FAIL`，最终退出码非 0。CI 里靠这个判断构建是否通过。
-
-也可以测单个文件：
-
-```bash
-aero test tests/calc_test.aero
-```
+任何一个测试失败（断言失败），退出码非 0。CI 里靠这个判断构建是否通过。
 
 ## 一个完整流程
 
 ```bash
 aero new calculator
 cd calculator
-# 编辑 src/main.aero，写函数和 test_ 测试
+# 编辑 src/main.aero，测试写在 tests/ 目录
 aero test        # 先跑测试
 aero run         # 再运行
 aero build       # 最后出 exe

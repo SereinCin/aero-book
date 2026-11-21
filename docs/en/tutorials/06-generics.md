@@ -18,24 +18,24 @@ Generics are for exactly this: **write once, the compiler generates multiple ver
 ## Syntax: `<T>`
 
 ```aero
-fn max<T>(a: T, b: T) -> T {
+fn larger<T>(a: T, b: T) -> T {
     if (a > b) { return a; }
     return b;
 }
 
-print(max(3, 7));    // 7
-print(max(10, 5));   // 10
+print(larger(3, 7));    // 7
+print(larger(10, 5));   // 10
 ```
 
 `<T>` declares a type parameter. Every `T` in the function signature means "the same type": parameters `a` and `b` must be the same type, and the return value is also that type.
 
-When calling, **you don't need to write the type parameter** — the compiler infers it from the arguments: in `max(3, 7)`, both are integers, so `T` is integer.
+When calling, **you don't need to write the type parameter** — the compiler infers it from the arguments: in `larger(3, 7)`, both are integers, so `T` is integer.
 
 ## Why `a > b` Is Valid
 
-`max<T>` uses `a > b`. The generic parameter `T` isn't determined yet, so how can it be compared?
+`larger<T>` uses `a > b`. The generic parameter `T` isn't determined yet, so how can it be compared?
 
-Aero's rule: **Generic parameters are loosely accepted within the signature before resolution, and are checked against the concrete type at instantiation**. `max(3, 7)` instantiates `T = i64`, and `i64 > i64` is valid, so it compiles. If you call it with a type that doesn't support `>` (like `bool`), it will error at instantiation time.
+Aero's rule: **Generic parameters are loosely accepted within the signature before resolution, and are checked against the concrete type at instantiation**. `larger(3, 7)` instantiates `T = i64`, and `i64 > i64` is valid, so it compiles. If you call it with a type that doesn't support `>` (like `bool`), it will error at instantiation time.
 
 ## One Function, Multiple Type Parameters
 
@@ -84,12 +84,12 @@ The compiler expands layer by layer: `wrap(i64)` internally calls `identity(i64)
 
 Aero's generics are **monomorphized**: for each unique set of concrete type arguments, a separate copy of machine code is generated.
 
-- Benefit: No runtime overhead — `max(i64)` is as fast as a hand-written `max_i64`, and type safety is guaranteed at compile time.
-- Cost: If `max(3, 7)` and `max(1, 2)` use different types, two copies of code are generated, increasing program size. Repeated calls with the same type produce only one copy (the compiler deduplicates).
+- Benefit: No runtime overhead — `larger<i64>` is as fast as a hand-written `max_i64`, and type safety is guaranteed at compile time.
+- Cost: `larger(3, 7)` and `larger("a", "b")` generate two copies of the code, increasing program size. Repeated calls with the same type produce only one copy (the compiler deduplicates).
 
-## A Limitation
+## Two Limitations
 
-Generic parameter names cannot conflict with built-in type names:
+### 1. Generic parameter names cannot conflict with built-in type names
 
 ```aero
 // fn bad<i64>(x: i64) -> i64 { return x; }   // Error: generic parameter name conflicts with built-in type name
@@ -97,9 +97,20 @@ Generic parameter names cannot conflict with built-in type names:
 
 Names like `i64`, `i32`, `bool`, `str` are reserved by the type system and cannot be used as generic parameter names. Single-letter names like `T`, `U`, `A`, `B` are the simplest to use.
 
+### 2. `max` / `min` / `sum` / `mean` are reserved function names
+
+They are built-in tensor reductions (Chapter 11) and cannot be redefined, even as generics:
+
+```aero
+// fn max<T>(a: T, b: T) -> T { ... }
+// error[lowering]: `max` is a builtin tensor-reduction operation and cannot be redefined
+```
+
+All four names are reserved: `max`, `min`, `sum`, `mean`. The example above uses `larger` to avoid this.
+
 ## Exercises
 
 1. Write an `identity<T>` and call it with an integer and a string respectively.
 2. Write a generic function `second<T>(t: (T, T)) -> T` that returns the second element of a tuple, and verify it by calling it.
-3. Use `max<T>` to compare two strings (`"abc"` and `"abd"`) — see which is larger.
-4. Think: Why doesn't Aero provide `max` as a built-in generic function? (Hint: Can every type be compared?)
+3. Use `larger<T>` to compare two strings (`"abc"` and `"abd"`) — see which is larger.
+4. Think: Why doesn't Aero check `a > b` inside the generic `larger` signature, and instead waits until instantiation? (Hint: the generic parameter has no concrete type at the definition site.)
