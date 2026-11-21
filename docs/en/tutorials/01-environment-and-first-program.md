@@ -74,7 +74,7 @@ Usage:
   ...
 ```
 
-Run `aero help` for the full subcommand list.
+Running `aero` with no arguments prints the full usage (the list above is an excerpt).
 
 For convenience, consider adding the `target\debug` directory to your system PATH environment variable so you can run `aero` commands from any directory:
 
