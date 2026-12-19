@@ -11,6 +11,12 @@ error[阶段]: 具体消息
 
 阶段名有 `parsing`（语法）、`lowering`（名称解析、返回路径）、`type checking`（类型）、`borrow checking`（借用）、`codegen`（代码生成）。
 
+## 中文行列怎么读
+
+报错里的列按**字符**算。一行里有中文时，报的是第几个字符，不是第几个字节。终端里画出来的 caret 也跟着字符走，压在出错的那个符号上。
+
+编辑器里是另一套。LSP 诊断按 UTF-16 码元报位置，这是协议规定的。中文一个字一个码元，emoji 占两个。
+
 ## 漏分号
 
 ```
@@ -93,6 +99,51 @@ error[lowering]: closures cannot capture outer-scope variables (not yet supporte
 
 **原因**：闭包里直接用了外层变量。**解决**：把需要的值作为参数传进闭包。
 
+## for 的迭代对象不支持
+
+```
+error[type checking]: type `str` has no method `into_iter` (iteration requires a type implementing `IntoIterator`)
+```
+
+**原因**：`for` 只认实现了 `IntoIterator` 的类型，`Vec` 就是一个，`str` 不是。**解决**：换成 `Vec`，或者用 while 加下标。自己写的类型要补 `impl IntoIterator` 和 `impl Iterator`。
+
+## union 字面量写了多个字段
+
+```
+error[type checking]: union `V` literal must set exactly one field, but 2 were given
+```
+
+**原因**：union 的字段共用一块内存，一次只能写一个。**解决**：只写一个字段，或者换成 struct。
+
+## union 没有这个字段
+
+```
+error[type checking]: union `V` has no field `nope`
+```
+
+**原因**：字段名拼错，或者这个字段不在这个 union 里。**解决**：对着定义改名字。
+
+## pub 位置不对
+
+```
+error[lowering]: `pub` is only allowed at the top level of a module
+error[parsing]: expected `fn` in impl body, found `pub`
+```
+
+**原因**：`pub` 只能写在顶层条目前面，函数体和 `impl` 里都不行。**解决**：挪到顶层，或者干脆去掉，现在它不影响可见性。
+
+## elif 前面没有 if
+
+```
+error[parsing]: `elif` must follow an `if` block (write `if cond { } elif cond { }`)
+```
+
+**原因**：`elif` 只能出现在 if 链里。**解决**：前面补一个 `if`，或者把这个分支改成独立的 `if`。
+
+## const fn 没在编译期算
+
+这不是错误。参数不是常量、或者函数体里有算不了的构造时，`const fn` 就当普通函数用，运行时算。结果一样，别指望它一定在编译期展开。
+
 ## 元组索引问题
 
 ```
@@ -164,7 +215,7 @@ Aero 在运行时检查除数，除数为 0 时打印 `aero: division by zero (l
 
 VS Code 装了 Aero 扩展（`aero-lang`），但代码写错时编辑器没提示。
 
-**原因**：语法高亮开箱就有，编译错误要靠扩展连上编译器的语言服务。**解决**：把扩展更新到最新版，并在设置里把 `aero.lsp.executablePath` 指向 `aero.exe` 的完整路径。旧版扩展对诊断消息格式的处理不稳定，即使路径配对也可能把诊断整个丢掉。
+**原因**：语法高亮开箱就有，编译错误要靠扩展连上编译器的语言服务。**解决**：把扩展更新到最新版，并在设置里把 `aero.lsp.executablePath` 指向 `aero.exe` 的完整路径。旧版扩展对诊断消息格式的处理不稳定，即使路径配对也可能把诊断整个丢掉。新版按 UTF-16 列报位置，中文行也能对准。
 
 ## 记不住怎么办
 

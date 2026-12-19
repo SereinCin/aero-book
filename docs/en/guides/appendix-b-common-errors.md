@@ -11,6 +11,12 @@ error[stage]: message
 
 The stage names are `parsing` (syntax), `lowering` (name resolution, return paths), `type checking` (types), `borrow checking` (borrows), and `codegen` (code generation).
 
+## Reading Columns on Chinese Lines
+
+The column counts **characters**, not bytes. On a line with Chinese text it points at the Nth character, not the Nth byte, and the caret drawn in the terminal follows the characters, landing on the failing symbol.
+
+Editors are a different story. LSP diagnostics report positions in UTF-16 code units, as the protocol requires. One Chinese character is one unit, an emoji is two.
+
 ## Missing Semicolon
 
 ```
@@ -93,6 +99,51 @@ error[lowering]: closures cannot capture outer-scope variables (not yet supporte
 
 **Cause**: a closure uses an outer variable directly. **Fix**: pass the value in as a parameter.
 
+## for Over a Non-Iterable
+
+```
+error[type checking]: type `str` has no method `into_iter` (iteration requires a type implementing `IntoIterator`)
+```
+
+**Cause**: `for` only accepts types that implement `IntoIterator`. `Vec` does, `str` does not. **Fix**: use a `Vec`, or drive a `while` loop with an index. Your own types need `impl IntoIterator` and `impl Iterator`.
+
+## union Literal Sets Several Fields
+
+```
+error[type checking]: union `V` literal must set exactly one field, but 2 were given
+```
+
+**Cause**: union fields share one chunk of memory, so only one can be set. **Fix**: set a single field, or use a struct.
+
+## union Has No Such Field
+
+```
+error[type checking]: union `V` has no field `nope`
+```
+
+**Cause**: the field name is misspelled, or that field is not part of this union. **Fix**: match the definition.
+
+## pub in the Wrong Place
+
+```
+error[lowering]: `pub` is only allowed at the top level of a module
+error[parsing]: expected `fn` in impl body, found `pub`
+```
+
+**Cause**: `pub` only goes in front of a top-level item — not inside a function body, not inside an `impl`. **Fix**: move it to the top level, or drop it. It has no effect on visibility today.
+
+## elif Without an if
+
+```
+error[parsing]: `elif` must follow an `if` block (write `if cond { } elif cond { }`)
+```
+
+**Cause**: `elif` is only valid inside an if chain. **Fix**: put an `if` in front of it, or make the branch a separate `if`.
+
+## const fn Did Not Fold
+
+Not an error. When an argument is not a constant, or the body contains something the evaluator cannot handle, a `const fn` behaves like an ordinary function and runs at runtime. The result is the same; just don't count on it being expanded at compile time.
+
 ## Tuple Index Problems
 
 ```
@@ -164,7 +215,7 @@ Aero checks the divisor at runtime; when it is 0 the program prints `aero: divis
 
 VS Code has the Aero extension (`aero-lang`) installed, but mistakes are not underlined.
 
-**Cause**: syntax highlighting works out of the box, but compile diagnostics need the extension's language service. **Fix**: update the extension to the latest version, and point `aero.lsp.executablePath` at the full path of `aero.exe`. Older extensions handle the diagnostic format unreliably and may drop every diagnostic even when the path is correct.
+**Cause**: syntax highlighting works out of the box, but compile diagnostics need the extension's language service. **Fix**: update the extension to the latest version, and point `aero.lsp.executablePath` at the full path of `aero.exe`. Older extensions handle the diagnostic format unreliably and may drop every diagnostic even when the path is correct. Newer ones report positions in UTF-16 columns, so lines with Chinese land in the right place.
 
 ## If You Get Stuck
 

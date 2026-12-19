@@ -1,6 +1,6 @@
 # 附录 A：内建函数速查
 
-> 对应 Aero 1.2.6。只列已实装、验证过的接口。
+> 对应 Aero 1.2.7。只列已实装、验证过的接口。
 
 ## 输出
 
@@ -173,3 +173,81 @@
 | `sort(v)` | 对 Vec 原地排序（升序） |
 | `reverse(v)` | 对 Vec 原地反转 |
 | `binary_search(v, x)` | 二分查找，返回索引；未找到返回 -1 |
+
+## 生态库（core 包）
+
+这些不是内建函数。要先 `aero install <包名>`，再在 `Aero.toml` 的 `[dependencies]` 里写上版本。用法和第 14 章的例子配套看。
+
+### aero-json
+
+| 函数 | 说明 |
+| --- | --- |
+| `parse_json(s)` | 解析成 `JsonDoc`，内部是扁平节点表 |
+| `json_ok(&doc)` | 解析成功 |
+| `json_root(&doc)` | 根节点下标 |
+| `json_get(&doc, idx, key)` | 对象成员下标，没有是 `-1` |
+| `json_has(&doc, idx, key)` | 有没有这个键 |
+| `json_len(&doc, idx)` | 数组元素个数或对象成员个数 |
+| `json_child(&doc, idx, i)` | 第 i 个子节点下标 |
+| `json_key(&doc, idx, i)` | 第 i 个成员的键 |
+| `json_kind(&doc, idx)` | `JSON_NULL` / `JSON_BOOL` / `JSON_INT` / `JSON_FLOAT` / `JSON_STRING` / `JSON_ARRAY` / `JSON_OBJECT` / `JSON_INVALID` |
+| `json_is_null(&doc, idx)` | 是不是 null |
+| `json_as_int` / `json_as_float` / `json_as_str` / `json_as_bool` | 按类型取值，类型不对返回该类型的零值 |
+| `json_raw(&doc, idx)` | 这个节点的原文 |
+| `json_get_int(s, key)` / `json_get_str(s, key)` | 旧接口，只认顶层成员 |
+
+### aero-csv
+
+| 函数 | 说明 |
+| --- | --- |
+| `parse_csv(s)` | 解析成 `CsvDoc` |
+| `csv_ok(&d)` | 引号都闭合、没有坏行 |
+| `csv_rows(&d)` | 行数 |
+| `csv_cols(&d, row)` | 这一行的字段数，越界返回 0 |
+| `csv_cell(&d, row, col)` | 取字段，越界返回空串 |
+| `csv_cell_count(&d)` | 字段总数 |
+| `csv_record(&d, row)` | 这一行的原文，引号原样保留 |
+| `csv_count_lines` / `csv_get_record` / `csv_count_fields` / `csv_get_field` | 旧接口，签名没变 |
+
+### aero-toml
+
+| 函数 | 说明 |
+| --- | --- |
+| `parse_toml(s)` | 解析成 `TomlDoc`，每条是 `(section, key, value, kind)` |
+| `toml_ok(&d)` | 没有坏行 |
+| `toml_len(&d)` | 条目数 |
+| `toml_section(&d, i)` / `toml_key(&d, i)` / `toml_value(&d, i)` | 按条目下标取 |
+| `toml_kind(&d, i)` | `TOML_STRING` / `TOML_INT` / `TOML_FLOAT` / `TOML_BOOL` / `TOML_ARRAY` / `TOML_UNKNOWN` |
+| `toml_get(&d, section, key)` | 取字符串值，缺的返回空串 |
+| `toml_get_int` / `toml_get_float` / `toml_get_bool` | 带类型取值，缺的返回零值 |
+| `toml_has(&d, section, key)` | 有没有这个键 |
+| `toml_get_any(&d, key)` | 不看分段，按 key 找第一条 |
+| `toml_array_len(s)` / `toml_array_at(s, i)` / `toml_array_str(s, i)` | 数组值 |
+| `toml_value_kind(raw)` / `toml_value_str(raw)` | 单独判一个值的类型和内容 |
+
+### aero-regex
+
+| 函数 | 说明 |
+| --- | --- |
+| `regex_compile(p)` / `regex_compile_icase(p)` / `regex_compile_flags(p, cflags)` | 编译，失败时打印 `regex compile error: ...`，`Regex.valid` 是 false |
+| `regex_is_match(&re, text)` | 是否匹配 |
+| `regex_find(&re, text)` | 第一个匹配 |
+| `regex_find_groups(&re, text)` | 带分组，最多 10 组 |
+| `regex_group_count(&g)` | 有效下标的上界 |
+| `regex_group_start(&g, i)` / `regex_group_end(&g, i)` | 分组的起止，没参与匹配是 `-1` |
+| `regex_group_text(text, &g, i)` | 分组文本 |
+| `regex_group(text, m)` | 整体匹配文本 |
+| `regex_free(&re)` | 释放 |
+
+Windows 上不可用，那边的 CRT 没有 `regcomp`。
+
+### aero-http
+
+| 函数 | 说明 |
+| --- | --- |
+| `http_get(url)` / `http_post(url, body)` | 发请求，回 `HttpResponse` |
+| `http_ok(&resp)` | 请求跑完了，不代表状态码是 2xx |
+| `http_body(&resp)` | 响应体 |
+| `http_error(&resp)` | 出错描述，成功是空串 |
+
+要 libcurl，`Aero.toml` 里写 `[link] libs = ["curl"]`。

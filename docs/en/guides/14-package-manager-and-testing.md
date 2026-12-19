@@ -29,7 +29,7 @@ Generated `Aero.toml`:
 ```toml
 [package]
 name = "mytool"
-version = "0.1.1"
+version = "0.1.0"
 edition = "2024"
 ```
 
@@ -87,6 +87,30 @@ During compilation, Aero **merges** the library code and the main program into a
 - Library packages **cannot have executable statements** at the top level (`print(...)` and similar statements will be rejected) — libraries only provide definitions;
 - Function names must not conflict.
 
+## pub: just a marker for now
+
+`pub` goes in front of a top-level item:
+
+```aero
+pub fn square(x: i64) -> i64 {
+    return x * x;
+}
+```
+
+It does not change visibility yet. Aero has no access control, so a library package's functions are callable from the main package whether or not they carry `pub`. The parenthesized spellings `pub(crate)` and `pub(super)` parse too, and whatever is inside the parentheses is ignored.
+
+Position is the only rule: top level. Inside a function body it reports:
+
+```
+error[lowering]: `pub` is only allowed at the top level of a module
+```
+
+Inside an `impl` it is a parse error:
+
+```
+error[parsing]: expected `fn` in impl body, found `pub`
+```
+
 ## Assertions: assert
 
 ```aero
@@ -105,6 +129,8 @@ A failed assertion looks like this (program exits with non-zero code):
 ```
 [assert] assertion failed
 ```
+
+That diagnostic goes through stdout. On Linux a failed assertion aborts before stdout is flushed, so the line may never show up — the exit code is still non-zero. Trust the exit code, not the line.
 
 ## Test Framework: test_ Prefix
 
@@ -153,6 +179,94 @@ PASS  test_add
 
 If any test fails (assertion failure), the exit code is non-zero. CI pipelines rely on this to determine whether the build passes.
 
+## The Ecosystem Packages
+
+The ecosystem ships a set of packages. `aero install` puts one in the local registry, then you declare it by version in `Aero.toml`:
+
+```bash
+aero install aero-json
+```
+
+```toml
+[dependencies]
+aero-json = "1.2.0"
+```
+
+After that the functions are just there; there is no import. These are the ones you reach for first.
+
+### json
+
+`parse_json` returns a flat node table. What you get back are indices, and a missing member is `-1`:
+
+```aero
+let doc = parse_json(read_file("data.json"));
+if (json_ok(&doc)) {
+    let root = json_root(&doc);
+    let id = json_get(&doc, root, "id");
+    print("%lld\n", json_as_int(&doc, id));   // 42
+    let tags = json_get(&doc, root, "tags");
+    print("%lld tags\n", json_len(&doc, tags));
+    print("%s\n", json_as_str(&doc, json_child(&doc, tags, 0)));
+}
+```
+
+### csv
+
+Quoted fields, `""` escapes inside them and newlines inside a field all work. It used to split on commas, so `"a,b"` came back as two fields.
+
+```aero
+let d = parse_csv(read_file("data.csv"));
+print("%lld rows\n", csv_rows(&d));
+print("%lld cols\n", csv_cols(&d, 0));
+print("%s\n", csv_cell(&d, 0, 1));
+```
+
+### toml
+
+`[section]` headers and value types are interpreted. A bad line flips `toml_ok` to false, while the entries already parsed stay:
+
+```aero
+let d = parse_toml(read_file("Cargo.toml"));
+print("%s\n", toml_get(&d, "package", "name"));
+print("%s\n", toml_get(&d, "package", "version"));
+let ports = toml_get(&d, "server", "ports");
+print("%lld ports\n", toml_array_len(ports));
+```
+
+### regex
+
+POSIX extended regex, up to 10 groups, group 0 is the whole match:
+
+```aero
+let re = regex_compile("(\\d+)-(\\d+)");
+let g = regex_find_groups(&re, "on 2024-12 ok");
+print("%lld groups\n", regex_group_count(&g));                // 3
+print("%s\n", regex_group_text("on 2024-12 ok", &g, 1));      // 2024
+regex_free(&re);
+```
+
+No `(?:...)`, no `*?`, no `\1`, no lookaround. It **does not run on Windows** — the CRT there has no `regcomp`.
+
+### http
+
+```aero
+let resp = http_get("https://api.example.com/v1/status");
+if (http_ok(&resp)) {
+    print("%s\n", http_body(&resp));
+} else {
+    print("request failed: %s\n", http_error(&resp));
+}
+```
+
+`http_ok` only means the request finished, not that the status was 2xx. A 404 body comes back just the same. All three accessors take `&HttpResponse`, so one response can be read several times. It needs libcurl, so `Aero.toml` carries:
+
+```toml
+[link]
+libs = ["curl"]
+```
+
+The quick reference for the entry points is in [Appendix A](../api/builtin-functions-reference.md). For exact signatures, read the package source.
+
 ## A Complete Workflow
 
 ```bash
@@ -171,3 +285,4 @@ Suggested order for writing code: functions → tests → run → build.
 1. Create a package with `aero new`, modify `main.aero` to implement `is_leap_year(y) -> i64` (leap year check), write two `test_` functions testing 2024 (yes) and 2023 (no), and run `aero test`.
 2. Create a library package and a main package. The library provides `fact`, and the main package calls and prints `fact(6)`.
 3. Put a `print(1);` statement in the library package, run `aero build`, read the error message, and understand that "library packages cannot have top-level statements."
+4. Create a package, run `aero install aero-json`, declare the dependency in `Aero.toml`, parse a small JSON string of your own, and print one integer field.

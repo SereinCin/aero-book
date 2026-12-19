@@ -12,6 +12,8 @@ Aero's compiler itself is written in Rust, with code generation through LLVM, an
 
 If you only want to use `aero run` (JIT mode to run programs), gcc isn't required; but if you want to use `aero build` to produce a standalone executable, gcc is necessary.
 
+Those three are only needed when you **build the compiler from source**. With a release package, neither Rust nor LLVM is required — LLVM 22 is already inside the `aero` binary. gcc is still needed, because `aero run` and `aero build` both finish by driving it.
+
 ## Installation Steps (Windows)
 
 **1. Install Rust**
@@ -42,6 +44,29 @@ pacman -S mingw-w64-ucrt-x86_64-gcc
 ```
 
 Add `C:\msys64\ucrt64\bin` to your PATH.
+
+## Installing on Linux (Aero 1.2.7 and later)
+
+On Linux, build the binary first and hand it to the install script:
+
+```
+cargo build --release
+scripts/install_linux.sh --binary target/release/aero
+```
+
+The script installs `aero` into `~/.aero/bin`, appends the PATH line to `.bashrc`, `.zshrc` and `.profile`, and drops an `aero-term` launcher next to it. Re-running only refreshes the files, so the PATH line is never added twice. Use `--prefix` to install elsewhere, `--uninstall` to remove it.
+
+Check the install:
+
+```
+scripts/smoke_linux.sh
+```
+
+It runs `aero --version`, `aero run` and `aero build`; all three have to pass. Pass `--package aero-v1.2.7-linux-x86_64.tar.gz` to test a release tarball without building one.
+
+You need gcc and binutils. Without them the compiler reports `cannot start linker`, and you only find out at the linking step, so install them up front. Debian/Ubuntu: `build-essential`. Fedora: `gcc` and `binutils`. Arch: `base-devel`.
+
+Release builds are native, not static. A glibc older than the release host will not run them, so use a newer distro or build your own.
 
 ## Build the Aero Compiler
 
@@ -150,8 +175,11 @@ error[parsing]: expected `;`, found `}`
 
 From left to right: the stage name and the specific message, then the file and position on the next line. The stage tells you the kind of error (`parsing` syntax, `lowering` name resolution, `type checking` types, `borrow checking` borrows, `codegen` code generation). Read the stage first, then the position, then go to that place in the code.
 
+The **column counts characters**, not bytes. On a line with Chinese text it points at the Nth character, not the Nth byte, and the caret drawn in the terminal sits on that same character.
+
 ## Exercises
 
 1. Modify `hello.aero` to output three lines: your name, today's date, and a slogan.
 2. Compile with `aero build`, rename the generated exe, copy it to another directory, and confirm it doesn't depend on the original directory.
 3. Deliberately delete a semicolon and run again, read the error message, and check whether the line/column numbers are accurate.
+4. Install Aero on Linux following this chapter, run hello, then produce a standalone binary with `aero build`.

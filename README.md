@@ -1,6 +1,6 @@
 # Aero Official Documentation Repository
 
-> Corresponds to **Aero 1.2.6**. This repository is the single source of truth for the official website documentation (https://serein.ren). The site is synced from here; if they ever disagree, this repository wins.
+> Corresponds to **Aero 1.2.7**. This repository is the single source of truth for the official website documentation (https://serein.ren). The site is synced from here; if they ever disagree, this repository wins.
 
 This repository stores the official bilingual tutorials for the Aero programming language, including complete Chinese and English learning materials.
 

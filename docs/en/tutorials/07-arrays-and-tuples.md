@@ -98,6 +98,81 @@ print(r[1]);   // 2
 
 Note that Aero's native arrays **cannot change length at runtime** (no push/pop), and the length cannot be a variable (`[i64; n]` requires a compile-time constant). Use `Vec` when you need dynamic length.
 
+## New in Aero 1.2.7: struct and union
+
+A `struct` packs a few fields into one type. Define it once, then build values with `Name { field: value }`:
+
+```aero
+struct Point { x: i64, y: i64 }
+
+let p = Point { x: 3, y: 4 };
+print("%lld\n", p.x);   // 3
+p.y = 7;
+print("%lld\n", p.y);   // 7
+```
+
+Fields are read and written with a dot. This book stops there. Generic structs, `impl` and `Drop` are advanced material and stay out of scope.
+
+Chapter 4 said a struct literal in a condition needs parentheses. This is that:
+
+```aero
+struct P { x: i64 }
+if (P { x: 2 }).x > 0 {
+    print("ok\n");
+}
+```
+
+Without them, `P {` reads as the start of a block and parsing goes wrong.
+
+A `union` is spelled like a struct, but all fields share one chunk of memory:
+
+```aero
+union Value { i: i64, f: f64 }
+```
+
+A union literal must set exactly one field:
+
+```aero
+let u = Value { i: 42 };
+print("%lld\n", u.i);   // 42
+let v = Value { f: 2.5 };
+print("%f\n", v.f);     // 2.500000
+```
+
+Two fields do not compile:
+
+```
+error[type checking]: union `Value` literal must set exactly one field, but 2 were given
+```
+
+An unknown field reports too:
+
+```
+error[type checking]: union `Value` has no field `nope`
+```
+
+A union is as large as its biggest field. Every field starts at byte 0, so reading through another field shows the same bytes:
+
+```aero
+union U { a: i64, b: i64 }
+let u = U { a: 100 };
+print("%lld\n", u.b);   // 100, the same memory
+u.b = 200;
+print("%lld\n", u.a);   // 200
+```
+
+A union is POD. Assignment copies the bits, so no `impl Copy` is needed:
+
+```aero
+union U { a: i64, b: i64 }
+let p = U { a: 5 };
+let q = p;
+let r = p;      // p is still there, nothing moved
+print("%lld %lld\n", q.a, r.a);   // 5 5
+```
+
+What you get back through another field depends on the byte layout. Do not use it as a cast.
+
 ## New in Aero 1.2.5: Tuple Pattern Matching
 
 > The following was added in Aero 1.2.5.
@@ -145,3 +220,4 @@ match (t) {
 2. Write a function returning `(quotient, remainder)`; test with negative numbers and observe whether `-17 / 5` is `-3` or `-4`.
 3. Sum the elements of `[1, 2, 3, 4, 5]` with a loop (hint: use a variable index into `arr[i]`).
 4. Rewrite the result handling of exercise 2 with tuple pattern matching: write `match (divmod(17, 5))` and print the quotient and remainder separately.
+5. Define `union Bits { i: i64, f: f64 }`, write 0 through `i`, then read it back through `f` and print it. Try a nonzero value and see how the two results relate.

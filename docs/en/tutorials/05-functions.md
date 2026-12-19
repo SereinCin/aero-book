@@ -151,6 +151,41 @@ Three companion rules:
 - `match` must cover all enum variants, include a catch-all arm, or use a tuple binding pattern that covers every position (such as `(x, y)`).
 - A `loop` without `break` is treated as never returning normally, so no return is required.
 
+## New in Aero 1.2.7: const fn
+
+Put `const` in front of a function and it becomes a compile-time function. When every argument is a compile-time constant, the compiler computes the result and emits no runtime call:
+
+```aero
+const fn triple(x: i64) -> i64 {
+    return x * 3;
+}
+
+const LIMIT: i64 = triple(10);   // 30
+print("%lld\n", LIMIT);
+print("%lld\n", triple(4));      // 12
+```
+
+A fair amount folds: literals, arithmetic, comparisons, boolean logic, `let`, `if`, `while`, `match`, and calls to other `const fn`s, recursion included:
+
+```aero
+const fn fact(n: i64) -> i64 {
+    if (n <= 1) { return 1; }
+    return n * fact(n - 1);
+}
+print("%lld\n", fact(5));   // 120
+```
+
+When an argument is not constant it falls back to an ordinary call and the result is the same:
+
+```aero
+const fn double(n: i64) -> i64 { return n * 2; }
+let x = 21;
+print("%lld\n", double(x));     // 42, computed at runtime
+print("%lld\n", double(100));   // 200, computed at compile time
+```
+
+Anything the evaluator cannot handle is not forced. It falls back to a runtime call rather than handing you a wrong value. `extern "C"` declarations and `#[export]` functions never fold.
+
 ## New in Aero 1.2.5: Closures
 
 > The following was added in Aero 1.2.5.
@@ -203,3 +238,4 @@ print(add_y(3, y));   // 5
 3. Write `is_prime(n) -> i64` (1 for prime, 0 otherwise) and print every prime between 2 and 30.
 4. Verify that changing a parameter inside a function leaves the caller's variable unchanged.
 5. Rewrite `max2` from exercise 1 with a trailing expression instead of `return`, and confirm the result is unchanged.
+6. Write `const fn square(n: i64) -> i64`, use it to initialize a top-level `const`, and print it.

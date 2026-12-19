@@ -98,6 +98,81 @@ print(r[1]);   // 2
 
 注意 Aero 的原生数组**不支持在运行时改变长度**（没有 push/pop），也没法用变量做数组长度（`[i64; n]` 的 n 必须是编译期常量）。需要动态长度就用 `Vec`。
 
+## Aero 1.2.7 新增：struct 和 union
+
+`struct` 把几个字段打成一个类型。定义一次，之后用 `名字 { 字段: 值 }` 造值：
+
+```aero
+struct Point { x: i64, y: i64 }
+
+let p = Point { x: 3, y: 4 };
+print("%lld\n", p.x);   // 3
+p.y = 7;
+print("%lld\n", p.y);   // 7
+```
+
+字段用点号读和写。本书只用到这一步。struct 的泛型、`impl`、`Drop` 属于进阶内容，不展开。
+
+第 4 章说条件里的结构体字面量要加括号，就是这件事：
+
+```aero
+struct P { x: i64 }
+if (P { x: 2 }).x > 0 {
+    print("ok\n");
+}
+```
+
+不带括号时 `P {` 会被当成块的开头，解析就错了。
+
+`union` 的写法跟 struct 一样，区别是所有字段共用一块内存：
+
+```aero
+union Value { i: i64, f: f64 }
+```
+
+造值时必须正好写一个字段：
+
+```aero
+let u = Value { i: 42 };
+print("%lld\n", u.i);   // 42
+let v = Value { f: 2.5 };
+print("%f\n", v.f);     // 2.500000
+```
+
+写两个字段编译不过：
+
+```
+error[type checking]: union `Value` literal must set exactly one field, but 2 were given
+```
+
+字段名写错也报：
+
+```
+error[type checking]: union `Value` has no field `nope`
+```
+
+union 的大小等于最大那个字段。所有字段都从第 0 个字节开始，所以换个字段读，读到的是同一块字节：
+
+```aero
+union U { a: i64, b: i64 }
+let u = U { a: 100 };
+print("%lld\n", u.b);   // 100，同一块内存
+u.b = 200;
+print("%lld\n", u.a);   // 200
+```
+
+union 是 POD。赋值就是按位拷贝，不用写 `impl Copy`：
+
+```aero
+union U { a: i64, b: i64 }
+let p = U { a: 5 };
+let q = p;
+let r = p;      // p 还在，没被移走
+print("%lld %lld\n", q.a, r.a);   // 5 5
+```
+
+换个字段读出来的值取决于字节布局。别拿它当类型转换用。
+
 ## Aero 1.2.5 新增：元组模式匹配
 
 > 以下为 Aero 1.2.5 新增内容。
@@ -145,3 +220,4 @@ match (t) {
 2. 写一个函数返回 `(商, 余数)`，用负数测试一次，观察结果（想想 `-17 / 5` 是 `-3` 还是 `-4`）。
 3. 用循环累加 `[1, 2, 3, 4, 5]` 的元素，打印总和（提示：循环里用变量下标访问 `arr[i]`）。
 4. 用元组模式匹配改写练习 2 的返回值处理：写一个 `match (divmod(17, 5))`，把商和余数分别打印。
+5. 定义一个 `union Bits { i: i64, f: f64 }`，按 `i` 写 0，再按 `f` 读出来打印；换一个非零值再试一次，看看两次的结果有什么关系。

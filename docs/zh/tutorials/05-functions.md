@@ -151,6 +151,41 @@ error[lowering]: function `bad` has return type `I64` but a path through its bod
 - `match` 要覆盖全部枚举变体、有一个兜底 arm，或者使用一个覆盖所有位置的元组绑定模式（如 `(x, y)`）。
 - `loop` 没有 `break` 时被视为"不会正常结束"，不需要返回。
 
+## Aero 1.2.7 新增：const fn
+
+函数前面加 `const` 就是编译期函数。参数全是编译期常量时，编译器直接把结果算出来，不生成运行时调用：
+
+```aero
+const fn triple(x: i64) -> i64 {
+    return x * 3;
+}
+
+const LIMIT: i64 = triple(10);   // 30
+print("%lld\n", LIMIT);
+print("%lld\n", triple(4));      // 12
+```
+
+能算的东西不少：字面量、算术、比较、布尔运算、`let`、`if`、`while`、`match`，还有对其他 `const fn` 的调用，递归也行：
+
+```aero
+const fn fact(n: i64) -> i64 {
+    if (n <= 1) { return 1; }
+    return n * fact(n - 1);
+}
+print("%lld\n", fact(5));   // 120
+```
+
+参数不是常量时它退回普通函数调用，结果一样：
+
+```aero
+const fn double(n: i64) -> i64 { return n * 2; }
+let x = 21;
+print("%lld\n", double(x));     // 42，运行时算
+print("%lld\n", double(100));   // 200，编译期算
+```
+
+算不出来的构造不会硬算。它退回运行时调用，不会给你一个错的值。`extern "C"` 声明和标了 `#[export]` 的函数不参与折叠。
+
 ## Aero 1.2.5 新增：闭包
 
 > 以下为 Aero 1.2.5 新增内容。
@@ -203,3 +238,4 @@ print(add_y(3, y));   // 5
 3. 写一个函数 `is_prime(n) -> i64`（返回 1 表示质数、0 表示不是），打印 2 到 30 之间所有质数。
 4. 验证一下：函数里改参数，外面变量不变。
 5. 把练习 1 的 `max2` 改成尾表达式写法，去掉 `return`，确认结果不变。
+6. 写一个 `const fn square(n: i64) -> i64`，用它初始化一个顶层 `const`，再打印出来。

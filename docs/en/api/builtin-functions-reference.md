@@ -1,6 +1,6 @@
 # Appendix A: Builtin Function Reference
 
-> Corresponds to Aero 1.2.6. Only implemented and verified interfaces are listed.
+> Corresponds to Aero 1.2.7. Only implemented and verified interfaces are listed.
 
 ## Output
 
@@ -173,3 +173,81 @@ Note the call form `asm(...)`, not `asm!(...)`.
 | `sort(v)` | Sort a Vec in place (ascending) |
 | `reverse(v)` | Reverse a Vec in place |
 | `binary_search(v, x)` | Binary search, returns the index; -1 if absent |
+
+## Ecosystem Packages
+
+These are not built-ins. Run `aero install <package>` first, then declare the version under `[dependencies]` in `Aero.toml`. Chapter 14 has worked examples.
+
+### aero-json
+
+| Function | Description |
+| --- | --- |
+| `parse_json(s)` | Parse into a `JsonDoc`, a flat node table |
+| `json_ok(&doc)` | Parse succeeded |
+| `json_root(&doc)` | Root node index |
+| `json_get(&doc, idx, key)` | Member index, `-1` when absent |
+| `json_has(&doc, idx, key)` | Whether the key exists |
+| `json_len(&doc, idx)` | Array length or member count |
+| `json_child(&doc, idx, i)` | Index of the i-th child |
+| `json_key(&doc, idx, i)` | Key of the i-th member |
+| `json_kind(&doc, idx)` | `JSON_NULL` / `JSON_BOOL` / `JSON_INT` / `JSON_FLOAT` / `JSON_STRING` / `JSON_ARRAY` / `JSON_OBJECT` / `JSON_INVALID` |
+| `json_is_null(&doc, idx)` | Whether the node is null |
+| `json_as_int` / `json_as_float` / `json_as_str` / `json_as_bool` | Typed access, zero value on a kind mismatch |
+| `json_raw(&doc, idx)` | Raw text of the node |
+| `json_get_int(s, key)` / `json_get_str(s, key)` | Old API, top-level members only |
+
+### aero-csv
+
+| Function | Description |
+| --- | --- |
+| `parse_csv(s)` | Parse into a `CsvDoc` |
+| `csv_ok(&d)` | Every quote closed, no bad line |
+| `csv_rows(&d)` | Row count |
+| `csv_cols(&d, row)` | Field count of that row, 0 when out of range |
+| `csv_cell(&d, row, col)` | Field text, empty string when out of range |
+| `csv_cell_count(&d)` | Total field count |
+| `csv_record(&d, row)` | Raw text of the row, quotes kept |
+| `csv_count_lines` / `csv_get_record` / `csv_count_fields` / `csv_get_field` | Old API, signatures unchanged |
+
+### aero-toml
+
+| Function | Description |
+| --- | --- |
+| `parse_toml(s)` | Parse into a `TomlDoc`; each entry is `(section, key, value, kind)` |
+| `toml_ok(&d)` | No bad line |
+| `toml_len(&d)` | Entry count |
+| `toml_section(&d, i)` / `toml_key(&d, i)` / `toml_value(&d, i)` | Read by entry index |
+| `toml_kind(&d, i)` | `TOML_STRING` / `TOML_INT` / `TOML_FLOAT` / `TOML_BOOL` / `TOML_ARRAY` / `TOML_UNKNOWN` |
+| `toml_get(&d, section, key)` | String value, empty when absent |
+| `toml_get_int` / `toml_get_float` / `toml_get_bool` | Typed values, zero when absent |
+| `toml_has(&d, section, key)` | Whether the key exists |
+| `toml_get_any(&d, key)` | Ignore sections, first match wins |
+| `toml_array_len(s)` / `toml_array_at(s, i)` / `toml_array_str(s, i)` | Array values |
+| `toml_value_kind(raw)` / `toml_value_str(raw)` | Classify and read a single raw value |
+
+### aero-regex
+
+| Function | Description |
+| --- | --- |
+| `regex_compile(p)` / `regex_compile_icase(p)` / `regex_compile_flags(p, cflags)` | Compile; on failure it prints `regex compile error: ...` and `Regex.valid` is false |
+| `regex_is_match(&re, text)` | Whether it matches |
+| `regex_find(&re, text)` | First match |
+| `regex_find_groups(&re, text)` | Match with groups, up to 10 |
+| `regex_group_count(&g)` | Upper bound for valid indices |
+| `regex_group_start(&g, i)` / `regex_group_end(&g, i)` | Group bounds, `-1` when the group did not participate |
+| `regex_group_text(text, &g, i)` | Group text |
+| `regex_group(text, m)` | Whole-match text |
+| `regex_free(&re)` | Release |
+
+Not available on Windows; the CRT there has no `regcomp`.
+
+### aero-http
+
+| Function | Description |
+| --- | --- |
+| `http_get(url)` / `http_post(url, body)` | Send a request, returns an `HttpResponse` |
+| `http_ok(&resp)` | The request finished, not that the status is 2xx |
+| `http_body(&resp)` | Response body |
+| `http_error(&resp)` | Error text, empty on success |
+
+Needs libcurl: `[link] libs = ["curl"]` in `Aero.toml`.
